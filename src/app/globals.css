@@ -1,26 +1,146 @@
 @import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --pd-canvas: #f4f3fb;
+  --pd-backdrop: #e6e8f4;
+  --pd-surface: #ffffff;
+  --pd-tray: #eff1fa;
+  --pd-primary: #2d4ba6;
+  --pd-primary-soft: #e8eefc;
+  --pd-ink: #17203a;
+  --pd-muted: #66708a;
+  --pd-line: #e2e6f3;
+  --pd-postmark-bg: #faf6ee;
+  --pd-burgundy: #7a3e48;
+  --pd-green: #2e6f40;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-background: var(--pd-canvas);
+  --color-foreground: var(--pd-ink);
+  --font-sans: var(--font-plus-jakarta-sans), "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-hand: var(--font-caveat), "Caveat", cursive;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html,
+body {
+  background-color: var(--pd-backdrop);
+  color: var(--pd-ink);
+  font-family: var(--font-plus-jakarta-sans), "Plus Jakarta Sans", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+@media (max-width: 520px) {
+  html,
+  body {
+    background-color: var(--pd-canvas);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.font-hand {
+  font-family: var(--font-caveat), "Caveat", cursive;
+}
+
+/* Soft elevated white card */
+.pd-card {
+  background: var(--pd-surface);
+  border-radius: 24px;
+  box-shadow: 0 8px 28px -12px rgba(45, 75, 166, 0.14),
+    0 2px 8px -2px rgba(23, 32, 58, 0.05);
+}
+
+.pd-card-sm {
+  background: var(--pd-surface);
+  border-radius: 18px;
+  box-shadow: 0 6px 20px -10px rgba(45, 75, 166, 0.14),
+    0 1px 4px rgba(23, 32, 58, 0.04);
+}
+
+.pd-tray {
+  background: linear-gradient(180deg, #f1f2fb 0%, #eaedf9 100%);
+  border-radius: 18px;
+}
+
+.pd-icon-btn {
+  background: #ffffff;
+  border-radius: 9999px;
+  box-shadow: 0 4px 14px -4px rgba(45, 75, 166, 0.18),
+    0 1px 3px rgba(23, 32, 58, 0.06);
+}
+
+/* Die-cut sticker extra gentle lift on hover */
+.sticker-cutout {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.22s ease;
+  will-change: transform;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.sticker-cutout:hover {
+  transform: translateY(-3px) scale(1.04) rotate(-1.5deg);
+}
+
+/* Serrated postage stamp perforated effect */
+.postage-stamp {
+  position: relative;
+  padding: 7px;
+  background-color: #fbfaf5;
+  background-image: radial-gradient(circle at 0 50%, transparent 4px, #fbfaf5 4.4px),
+    radial-gradient(circle at 100% 50%, transparent 4px, #fbfaf5 4.4px);
+  box-shadow: 0 8px 20px -8px rgba(46, 111, 64, 0.32),
+    0 2px 5px rgba(23, 32, 58, 0.08);
+  border-radius: 4px;
+  outline: 2px dashed rgba(46, 111, 64, 0.22);
+  outline-offset: -3px;
+}
+
+/* Circular burgundy rubber postmark */
+.rubber-postmark {
+  border: 2px solid rgba(122, 62, 72, 0.65);
+  box-shadow: inset 0 0 0 3px #faf6ee, inset 0 0 0 4.2px rgba(122, 62, 72, 0.42);
+  color: #7a3e48;
+  background: radial-gradient(circle, rgba(122, 62, 72, 0.04) 0%, rgba(122, 62, 72, 0.09) 100%);
+}
+
+/* Hanging receipt paper card on clothesline */
+.clothesline-wire {
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #98a2bd 6%, #98a2bd 94%, transparent);
+}
+
+.ticket-card {
+  background: linear-gradient(180deg, #ffffff 0%, #fcfcff 100%);
+  border: 1px solid #e4e8f5;
+  box-shadow: 0 10px 22px -12px rgba(45, 75, 166, 0.2),
+    0 2px 6px -2px rgba(23, 32, 58, 0.06);
+  position: relative;
+}
+
+/* Hide scrollbars inside carousels */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Leaflet map tweaks for PlateDiary aesthetic */
+.leaflet-container {
+  font-family: var(--font-plus-jakarta-sans), system-ui, sans-serif !important;
+  background: #e9ecf5 !important;
+}
+.leaflet-control-attribution {
+  font-size: 9px !important;
+  background: rgba(255, 255, 255, 0.72) !important;
+  border-radius: 6px 0 0 0 !important;
+}
+.pd-map-pin-wrapper {
+  background: transparent !important;
+  border: none !important;
+}
+.pd-osm-tiles {
+  filter: saturate(0.72) contrast(0.95) brightness(1.04) hue-rotate(-4deg);
 }
