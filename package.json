@@ -5,11 +5,13 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "postbuild": "cp -r public .next/standalone/public && mkdir -p .next/standalone/.next && cp -r .next/static .next/standalone/.next/static",
+    "start": "HOSTNAME=${HOSTNAME:-0.0.0.0} PORT=${PORT:-8080} node .next/standalone/server.js",
     "lint": "eslint"
   },
   "dependencies": {
     "@imgly/background-removal": "^1.7.0",
+    "firebase": "^13.5.1",
     "framer-motion": "^15.0.3",
     "idb": "^8.0.4",
     "leaflet": "^1.9.4",

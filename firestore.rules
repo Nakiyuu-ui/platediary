@@ -1,0 +1,269 @@
+rules_version = '2';
+
+// Assumed Data Model:
+//   - moments/{momentDocId}: ID must start with "{ownerId}_". Fields: id (immutable), ownerId (immutable), date (YYYY-MM-DD), time (HH:mm), placeId, placeName, placeAddress, placeLat, placeLng, placeInitials, placeColor, companionIds (list<=25), saves (list<=6, every element validated by isValidSaveItem), createdAt (ISO, immutable), optional unstamped, mood, notes, rating (1-5), isFavorite
+//   - companions/{companionDocId}: ID must start with "{ownerId}_". Fields: id (immutable), ownerId (immutable), name, initials, color, quote, sinceDate (YYYY-MM-DD), createdAt (ISO, immutable), optional avatarUrl (safe https/data:image/relative URL), usualTitle, usualImageUrl (safe URL), usualSpotId
+//   - places/{placeDocId}: ID must start with "{ownerId}_". Fields: id (immutable), ownerId (immutable), name, address, lat, lng, initials, color, countryCode, category, isStamped, stampStyle ('postage'|'rubber'|'monogram'), firstVisited (YYYY-MM-DD), createdAt (ISO, immutable)
+//   - collections/{collectionDocId}: ID must start with "{ownerId}_". Fields: id (immutable), ownerId (immutable), name, description, color, icon, saveIds (list<=150), createdAt (ISO, immutable)
+//   - userSettings/{userId}: ownerId (immutable, == userId), language ('prk'|'ms'|'en'), viewMode ('cozy'|'compact'), fastCutoutDefault (bool), userName, userSubtitle, updatedAt (ISO)
+//
+// Access Matrix:
+//   - All collections are strictly private, single-owner documents.
+//   - moments, companions, places, collections: get/list/delete if authenticated and resource.data.ownerId == request.auth.uid; create if authenticated, docId starts with "{request.auth.uid}_", request.resource.data.ownerId == request.auth.uid, and isValidX(data); update if authenticated, docId starts with "{request.auth.uid}_", resource.data.ownerId == request.auth.uid, areImmutableFieldsUnchanged(['id', 'ownerId', 'createdAt']), and isValidX(data).
+//   - userSettings/{userId}: get/delete if isOwner(userId); create if isOwner(userId) and request.resource.data.ownerId == userId and isValidUserSettings(data); update if isOwner(userId) and request.resource.data.ownerId == userId and areImmutableFieldsUnchanged(['ownerId']) and isValidUserSettings(data).
+//   - All other paths are denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasOwnerDocIdPrefix(docId) {
+      return isAuthenticated()
+        && docId.size() > request.auth.uid.size() + 1
+        && docId[0:request.auth.uid.size() + 1] == request.auth.uid + '_';
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidColor(val) {
+      return val is string && val.size() <= 16 && val.matches("^#[0-9a-fA-F]{3,8}$");
+    }
+
+    function isValidDateStr(val) {
+      return val is string && val.size() <= 16 && val.matches("^\\d{4}-\\d{2}-\\d{2}$");
+    }
+
+    function isValidIsoStr(val) {
+      return val is string && val.size() <= 64 && val.matches("^\\d{4}-\\d{2}-\\d{2}T[0-9:.+Z-]+$");
+    }
+
+    function isValidImageSrc(val) {
+      return val is string
+        && val.size() >= 1
+        && val.size() <= 350000
+        && (
+          val.matches("^https://.*")
+          || val.matches("^data:image/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$")
+          || val.matches("^/[a-zA-Z0-9._/\\-]+$")
+        );
+    }
+
+    function isValidSaveItem(item) {
+      return item is map
+        && item.keys().hasAll(['id', 'momentId', 'imageUrl', 'label', 'category', 'tags', 'collectionIds', 'createdAt'])
+        && item.keys().hasOnly(['id', 'momentId', 'imageUrl', 'label', 'category', 'tags', 'collectionIds', 'createdAt'])
+        && item.id is string && item.id.size() >= 1 && item.id.size() <= 120
+        && item.momentId is string && item.momentId.size() >= 1 && item.momentId.size() <= 120
+        && isValidImageSrc(item.imageUrl)
+        && item.label is string && item.label.size() >= 1 && item.label.size() <= 120
+        && item.category is string && item.category in ['food', 'drink', 'other']
+        && item.tags is list && item.tags.size() <= 20
+        && item.collectionIds is list && item.collectionIds.size() <= 20
+        && isValidIsoStr(item.createdAt);
+    }
+
+    function isValidSaveSlot(saves, idx) {
+      return saves.size() <= idx || isValidSaveItem(saves[idx]);
+    }
+
+    function isValidMoment(data) {
+      return hasRequiredFields([
+          'id', 'ownerId', 'date', 'time', 'placeId', 'placeName', 'placeAddress',
+          'placeLat', 'placeLng', 'placeInitials', 'placeColor', 'companionIds',
+          'saves', 'createdAt'
+        ])
+        && hasOnlyAllowedFields([
+          'id', 'ownerId', 'date', 'time', 'placeId', 'placeName', 'placeAddress',
+          'placeLat', 'placeLng', 'placeInitials', 'placeColor', 'unstamped',
+          'companionIds', 'mood', 'notes', 'rating', 'isFavorite', 'saves', 'createdAt'
+        ])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 120
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && isValidDateStr(data.date)
+        && data.time is string && data.time.size() <= 16 && data.time.matches("^\\d{2}:\\d{2}$")
+        && data.placeId is string && data.placeId.size() >= 1 && data.placeId.size() <= 120
+        && data.placeName is string && data.placeName.size() >= 1 && data.placeName.size() <= 160
+        && data.placeAddress is string && data.placeAddress.size() <= 320
+        && data.placeLat is number && data.placeLat >= -90 && data.placeLat <= 90
+        && data.placeLng is number && data.placeLng >= -180 && data.placeLng <= 180
+        && data.placeInitials is string && data.placeInitials.size() <= 8
+        && isValidColor(data.placeColor)
+        && data.companionIds is list && data.companionIds.size() <= 25
+        && data.saves is list && data.saves.size() <= 6
+        && isValidSaveSlot(data.saves, 0)
+        && isValidSaveSlot(data.saves, 1)
+        && isValidSaveSlot(data.saves, 2)
+        && isValidSaveSlot(data.saves, 3)
+        && isValidSaveSlot(data.saves, 4)
+        && isValidSaveSlot(data.saves, 5)
+        && isValidIsoStr(data.createdAt)
+        && (!('unstamped' in data) || data.unstamped is bool)
+        && (!('mood' in data) || (data.mood is string && data.mood.size() <= 60))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1200))
+        && (!('rating' in data) || (data.rating is number && data.rating >= 1 && data.rating <= 5))
+        && (!('isFavorite' in data) || data.isFavorite is bool);
+    }
+
+    function isValidCompanion(data) {
+      return hasRequiredFields([
+          'id', 'ownerId', 'name', 'initials', 'color', 'quote', 'sinceDate', 'createdAt'
+        ])
+        && hasOnlyAllowedFields([
+          'id', 'ownerId', 'name', 'initials', 'color', 'avatarUrl', 'quote',
+          'sinceDate', 'usualTitle', 'usualImageUrl', 'usualSpotId', 'createdAt'
+        ])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 120
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.initials is string && data.initials.size() <= 8
+        && isValidColor(data.color)
+        && data.quote is string && data.quote.size() <= 240
+        && isValidDateStr(data.sinceDate)
+        && isValidIsoStr(data.createdAt)
+        && (!('avatarUrl' in data) || isValidImageSrc(data.avatarUrl))
+        && (!('usualTitle' in data) || (data.usualTitle is string && data.usualTitle.size() <= 120))
+        && (!('usualImageUrl' in data) || isValidImageSrc(data.usualImageUrl))
+        && (!('usualSpotId' in data) || (data.usualSpotId is string && data.usualSpotId.size() <= 120));
+    }
+
+    function isValidPlace(data) {
+      return hasRequiredFields([
+          'id', 'ownerId', 'name', 'address', 'lat', 'lng', 'initials', 'color',
+          'countryCode', 'category', 'isStamped', 'stampStyle', 'firstVisited', 'createdAt'
+        ])
+        && hasOnlyAllowedFields([
+          'id', 'ownerId', 'name', 'address', 'lat', 'lng', 'initials', 'color',
+          'countryCode', 'category', 'isStamped', 'stampStyle', 'firstVisited', 'createdAt'
+        ])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 120
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.address is string && data.address.size() <= 320
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.initials is string && data.initials.size() <= 8
+        && isValidColor(data.color)
+        && data.countryCode is string && data.countryCode.size() <= 8
+        && data.category is string && data.category.size() <= 60
+        && data.isStamped is bool
+        && data.stampStyle is string && data.stampStyle in ['postage', 'rubber', 'monogram']
+        && isValidDateStr(data.firstVisited)
+        && isValidIsoStr(data.createdAt);
+    }
+
+    function isValidCollection(data) {
+      return hasRequiredFields([
+          'id', 'ownerId', 'name', 'description', 'color', 'icon', 'saveIds', 'createdAt'
+        ])
+        && hasOnlyAllowedFields([
+          'id', 'ownerId', 'name', 'description', 'color', 'icon', 'saveIds', 'createdAt'
+        ])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 120
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.description is string && data.description.size() <= 400
+        && isValidColor(data.color)
+        && data.icon is string && data.icon.size() <= 40
+        && data.saveIds is list && data.saveIds.size() <= 150
+        && isValidIsoStr(data.createdAt);
+    }
+
+    function isValidUserSettings(data) {
+      return hasRequiredFields([
+          'ownerId', 'language', 'viewMode', 'fastCutoutDefault',
+          'userName', 'userSubtitle', 'updatedAt'
+        ])
+        && hasOnlyAllowedFields([
+          'ownerId', 'language', 'viewMode', 'fastCutoutDefault',
+          'userName', 'userSubtitle', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.language is string && data.language in ['prk', 'ms', 'en']
+        && data.viewMode is string && data.viewMode in ['cozy', 'compact']
+        && data.fastCutoutDefault is bool
+        && data.userName is string && data.userName.size() <= 80
+        && data.userSubtitle is string && data.userSubtitle.size() <= 160
+        && isValidIsoStr(data.updatedAt);
+    }
+
+    match /moments/{momentDocId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if hasOwnerDocIdPrefix(momentDocId)
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidMoment(request.resource.data);
+      allow update: if hasOwnerDocIdPrefix(momentDocId)
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['id', 'ownerId', 'createdAt'])
+        && isValidMoment(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /companions/{companionDocId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if hasOwnerDocIdPrefix(companionDocId)
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidCompanion(request.resource.data);
+      allow update: if hasOwnerDocIdPrefix(companionDocId)
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['id', 'ownerId', 'createdAt'])
+        && isValidCompanion(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /places/{placeDocId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if hasOwnerDocIdPrefix(placeDocId)
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidPlace(request.resource.data);
+      allow update: if hasOwnerDocIdPrefix(placeDocId)
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['id', 'ownerId', 'createdAt'])
+        && isValidPlace(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /collections/{collectionDocId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if hasOwnerDocIdPrefix(collectionDocId)
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidCollection(request.resource.data);
+      allow update: if hasOwnerDocIdPrefix(collectionDocId)
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['id', 'ownerId', 'createdAt'])
+        && isValidCollection(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /userSettings/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && request.resource.data.ownerId == userId
+        && isValidUserSettings(request.resource.data);
+      allow update: if isOwner(userId)
+        && request.resource.data.ownerId == userId
+        && areImmutableFieldsUnchanged(['ownerId'])
+        && isValidUserSettings(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { ChevronDown, Download, KeyRound, RefreshCw, Trash2, Upload, X } from "lucide-react";
+import { ChevronDown, Download, KeyRound, LogIn, LogOut, RefreshCw, Trash2, Upload, X } from "lucide-react";
 import { useDiary } from "@/context/DiaryContext";
 import type { Language } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -10,6 +10,9 @@ import { cn } from "@/lib/utils";
 export function SettingsModal({ onClose }: { onClose: () => void }) {
   const fileRef = useRef<HTMLInputElement | null>(null);
   const {
+    user,
+    signInWithGoogle,
+    signOutUser,
     settings,
     tr,
     updateSettings,
@@ -31,7 +34,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
     a.download = `makanpadia-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast("Sandaran JSON siap dimuat turun!");
+    showToast("Sandaran siap dimuat turun!");
   };
 
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -73,6 +76,53 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           >
             <X className="w-4 h-4" />
           </button>
+        </div>
+
+        {/* Account / Sign in with Google */}
+        <div className="rounded-2xl bg-[#FAF4E4] border border-[#E6D8B8] p-3.5">
+          {user ? (
+            <div className="flex items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                {user.photoURL && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={user.photoURL}
+                    alt={user.displayName ?? "Account"}
+                    className="w-10 h-10 rounded-full object-cover shrink-0 border-2 border-white shadow-sm"
+                  />
+                )}
+                <div className="min-w-0">
+                  <p className="text-[13px] font-extrabold text-[#3D405B] truncate">
+                    {user.displayName || "Akaun Kome"}
+                  </p>
+                  <p className="text-[10.5px] text-[#6D708A] truncate">{user.email}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  await signOutUser();
+                  onClose();
+                }}
+                className="px-3 py-1.5 rounded-full bg-[#FFFDF7] text-[#3D405B] text-[11px] font-bold inline-flex items-center gap-1 shadow-sm shrink-0 cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                Keluar
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={async () => {
+                const signed = await signInWithGoogle();
+                if (signed) showToast(`Hai ${signed.displayName ?? "yob"}!`);
+              }}
+              className="w-full py-2.5 rounded-full bg-[#E07A5F] text-white text-[13px] font-extrabold inline-flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+            >
+              <LogIn className="w-4 h-4" />
+              Sign in with Google
+            </button>
+          )}
         </div>
 
         {/* 3-Way Language Switcher: Perak | BM | EN */}
@@ -125,7 +175,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           </div>
         </div>
 
-        {/* Optional remove.bg API Key */}
+        {/* Optional remove.bg API Key (stays strictly in browser memory) */}
         <div className="rounded-2xl bg-[#FAF4E4] border border-[#E6D8B8] p-3 space-y-2">
           <button
             type="button"
@@ -141,7 +191,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           {showApiKey && (
             <div className="space-y-2 pt-1">
               <p className="text-[10.5px] text-[#6D708A]">
-                Kosongkan kalau nak guna AI percuma dalam browser (IS-Net). Masuk key remove.bg kalau nak kualiti awan.
+                Kosongkan untuk guna potongan AI percuma automatik. Key ni hanya kekal sementara dalam sesi pelayar mike.
               </p>
               <div className="flex gap-1.5">
                 <input
@@ -155,7 +205,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                   type="button"
                   onClick={async () => {
                     await updateSettings({ removeBgApiKey: apiDraft.trim() });
-                    showToast(apiDraft.trim() ? "Key remove.bg disimpan!" : "Guna AI percuma balik.");
+                    showToast(apiDraft.trim() ? "Key dipakai untuk sesi ni!" : "Guna AI percuma balik.");
                   }}
                   className="px-3 rounded-xl bg-[#81B29A] text-white text-[11px] font-bold cursor-pointer"
                 >
@@ -214,7 +264,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
         </div>
 
         <p className="text-[10.5px] text-[#7F8199] text-center">
-          MakanPaDia. v2 · Simpan lokal dalam IndexedDB
+          MakanPaDia. · Diari makan kome
         </p>
       </motion.div>
     </motion.div>

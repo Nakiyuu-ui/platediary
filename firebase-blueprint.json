@@ -1,0 +1,172 @@
+{
+  "entities": {
+    "SaveItem": {
+      "title": "SaveItem",
+      "description": "Individual food, drink, or other die-cut sticker inside a dining moment.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "momentId": { "type": "string", "maxLength": 120 },
+        "imageUrl": { "type": "string", "maxLength": 350000 },
+        "label": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "pattern": "^(food|drink|other)$" },
+        "tags": { "type": "array" },
+        "collectionIds": { "type": "array" },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "momentId", "imageUrl", "label", "category", "tags", "collectionIds", "createdAt"]
+    },
+    "Moment": {
+      "title": "Moment",
+      "description": "A dining session with place, time, companions, notes, and sticker saves.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "date": { "type": "string", "maxLength": 16 },
+        "time": { "type": "string", "maxLength": 16 },
+        "placeId": { "type": "string", "maxLength": 120 },
+        "placeName": { "type": "string", "maxLength": 160 },
+        "placeAddress": { "type": "string", "maxLength": 320 },
+        "placeLat": { "type": "number" },
+        "placeLng": { "type": "number" },
+        "placeInitials": { "type": "string", "maxLength": 8 },
+        "placeColor": { "type": "string", "maxLength": 16 },
+        "unstamped": { "type": "boolean" },
+        "companionIds": { "type": "array", "description": "Up to 25 companion IDs" },
+        "mood": { "type": "string", "maxLength": 60 },
+        "notes": { "type": "string", "maxLength": 1200 },
+        "rating": { "type": "number" },
+        "isFavorite": { "type": "boolean" },
+        "saves": { "type": "array", "description": "Up to 6 validated SaveItem objects" },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "date",
+        "time",
+        "placeId",
+        "placeName",
+        "placeAddress",
+        "placeLat",
+        "placeLng",
+        "placeInitials",
+        "placeColor",
+        "companionIds",
+        "saves",
+        "createdAt"
+      ]
+    },
+    "Companion": {
+      "title": "Companion",
+      "description": "Dining companion profile with avatar, quote, and origin date.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 100 },
+        "initials": { "type": "string", "maxLength": 8 },
+        "color": { "type": "string", "maxLength": 16 },
+        "avatarUrl": { "type": "string", "maxLength": 350000 },
+        "quote": { "type": "string", "maxLength": 240 },
+        "sinceDate": { "type": "string", "maxLength": 16 },
+        "usualTitle": { "type": "string", "maxLength": 120 },
+        "usualImageUrl": { "type": "string", "maxLength": 350000 },
+        "usualSpotId": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "ownerId", "name", "initials", "color", "quote", "sinceDate", "createdAt"]
+    },
+    "PlaceStamp": {
+      "title": "PlaceStamp",
+      "description": "A restaurant, cafe, or stall stamped in the user's passport.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 160 },
+        "address": { "type": "string", "maxLength": 320 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "initials": { "type": "string", "maxLength": 8 },
+        "color": { "type": "string", "maxLength": 16 },
+        "countryCode": { "type": "string", "maxLength": 8 },
+        "category": { "type": "string", "maxLength": 60 },
+        "isStamped": { "type": "boolean" },
+        "stampStyle": { "type": "string", "pattern": "^(postage|rubber|monogram)$" },
+        "firstVisited": { "type": "string", "maxLength": 16 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "address",
+        "lat",
+        "lng",
+        "initials",
+        "color",
+        "countryCode",
+        "category",
+        "isStamped",
+        "stampStyle",
+        "firstVisited",
+        "createdAt"
+      ]
+    },
+    "Collection": {
+      "title": "Collection",
+      "description": "Custom food scrapbook board grouping saved sticker IDs.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 400 },
+        "color": { "type": "string", "maxLength": 16 },
+        "icon": { "type": "string", "maxLength": 40 },
+        "saveIds": { "type": "array" },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "ownerId", "name", "description", "color", "icon", "saveIds", "createdAt"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Per-user preferences synced across devices (no third-party API secrets).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "language": { "type": "string", "pattern": "^(prk|ms|en)$" },
+        "viewMode": { "type": "string", "pattern": "^(cozy|compact)$" },
+        "fastCutoutDefault": { "type": "boolean" },
+        "userName": { "type": "string", "maxLength": 80 },
+        "userSubtitle": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "language", "viewMode", "fastCutoutDefault", "userName", "userSubtitle", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/moments/{momentDocId}": {
+      "schema": "Moment",
+      "description": "Owner-scoped dining sessions with sticker saves."
+    },
+    "/companions/{companionDocId}": {
+      "schema": "Companion",
+      "description": "Owner-scoped dining companion profiles."
+    },
+    "/places/{placeDocId}": {
+      "schema": "PlaceStamp",
+      "description": "Owner-scoped stamped restaurants and cafes."
+    },
+    "/collections/{collectionDocId}": {
+      "schema": "Collection",
+      "description": "Owner-scoped custom sticker collections."
+    },
+    "/userSettings/{userId}": {
+      "schema": "UserSettings",
+      "description": "Per-user display and language preferences."
+    }
+  }
+}

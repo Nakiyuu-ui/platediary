@@ -725,3 +725,35 @@ export async function refineFoodCutout(
     croppedCoverage: opaqueCount / Math.max(1, w * h),
   };
 }
+
+/**
+ * Re-encode oversized sticker data URLs into compact transparent WebP/PNG
+ * so every Firestore Moment document stays comfortably under the 1 MiB limit.
+ */
+export async function compressDataUrlForFirestore(
+  url: string,
+  maxDim = 340
+): Promise<string> {
+  if (!url || !url.startsWith("data:")) return url;
+  // Already compact (< 95 KB)
+  if (url.length <= 95_000) return url;
+  try {
+    const img = await loadImage(url);
+    const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+    const dw = Math.max(1, Math.round((img.naturalWidth || maxDim) * scale));
+    const dh = Math.max(1, Math.round((img.naturalHeight || maxDim) * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = dw;
+    canvas.height = dh;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return url;
+    ctx.drawImage(img, 0, 0, dw, dh);
+    const webp = canvas.toDataURL("image/webp", 0.82);
+    if (webp.startsWith("data:image/webp") && webp.length < url.length) {
+      return webp;
+    }
+    return canvas.toDataURL("image/png");
+  } catch {
+    return url;
+  }
+}

@@ -127,7 +127,7 @@ export default function ToolsPage() {
     {
       no: "NO. 09",
       title: lang === "en" ? "Backup" : "Sandaran",
-      desc: lang === "prk" ? "Simpan fail JSON" : "Local JSON export",
+      desc: lang === "prk" ? "Simpan salinan data" : "Export a copy",
       icon: Download,
       inBar: false,
       tilt: -1.2,

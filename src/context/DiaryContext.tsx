@@ -6,40 +6,58 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import { onAuthStateChanged, type User } from "firebase/auth";
 import type {
   AppSettings,
   CapturePreset,
   Collection,
   Companion,
+  DiaryState,
   Moment,
   PlaceStamp,
   SaveItem,
   ShareCardTarget,
 } from "@/lib/types";
 import {
-  dbClearAllData,
-  dbDeleteCollection,
-  dbDeleteCompanion,
-  dbDeleteMoment,
-  dbExportBackupJson,
-  dbImportBackupJson,
-  dbRestoreDemoData,
-  dbSaveCollection,
-  dbSaveCompanion,
-  dbSaveMoment,
-  dbSavePlace,
-  dbSaveSettings,
-  loadDiaryState,
-  readCachedSettings,
-} from "@/lib/db";
-import { DEFAULT_SETTINGS } from "@/lib/seed";
+  auth,
+  signInWithGooglePopup,
+  signOutGoogle,
+} from "@/lib/firebase";
+import {
+  fsClearUserData,
+  fsDeleteCollection,
+  fsDeleteCompanion,
+  fsDeleteMoment,
+  fsRestoreDemoData,
+  fsSaveCollection,
+  fsSaveCompanion,
+  fsSaveMoment,
+  fsSavePlace,
+  fsSaveUserSettings,
+  seedUserDemoDataIfNeeded,
+  subscribeUserDiary,
+} from "@/lib/firestoreStore";
+import {
+  DEFAULT_SETTINGS,
+  SEED_COLLECTIONS,
+  SEED_COMPANIONS,
+  SEED_MOMENTS,
+  SEED_PLACES,
+} from "@/lib/seed";
 import { t, type TranslationKey } from "@/lib/i18n";
 
 interface DiaryContextValue {
   isLoaded: boolean;
+  user: User | null;
+  authLoading: boolean;
+  authPopupFallbackUrl: string | null;
+  dismissAuthFallback: () => void;
+  signInWithGoogle: () => Promise<User | null>;
+  signOutUser: () => Promise<void>;
   moments: Moment[];
   companions: Companion[];
   places: PlaceStamp[];
@@ -95,13 +113,25 @@ interface DiaryContextValue {
 
 const DiaryContext = createContext<DiaryContextValue | null>(null);
 
+function sortedSeedMoments(): Moment[] {
+  return [...SEED_MOMENTS].sort((a, b) =>
+    `${b.date}T${b.time}`.localeCompare(`${a.date}T${a.time}`)
+  );
+}
+
 export function DiaryProvider({ children }: { children: ReactNode }) {
   const [isLoaded, setIsLoaded] = useState(false);
-  const [moments, setMoments] = useState<Moment[]>([]);
-  const [companions, setCompanions] = useState<Companion[]>([]);
-  const [places, setPlaces] = useState<PlaceStamp[]>([]);
-  const [collections, setCollections] = useState<Collection[]>([]);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [user, setUser] = useState<User | null>(null);
+  const [authPopupFallbackUrl, setAuthPopupFallbackUrl] = useState<string | null>(null);
+
+  const [moments, setMoments] = useState<Moment[]>(sortedSeedMoments);
+  const [companions, setCompanions] = useState<Companion[]>(SEED_COMPANIONS);
+  const [places, setPlaces] = useState<PlaceStamp[]>(SEED_PLACES);
+  const [collections, setCollections] = useState<Collection[]>(SEED_COLLECTIONS);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
 
   const [captureOpen, setCaptureOpen] = useState(false);
   const [capturePreset, setCapturePreset] = useState<CapturePreset | null>(null);
@@ -116,202 +146,304 @@ export function DiaryProvider({ children }: { children: ReactNode }) {
     setToastMessage(msg);
     setTimeout(() => {
       setToastMessage((cur) => (cur === msg ? null : cur));
-    }, 2400);
+    }, 2800);
   }, []);
 
   useEffect(() => {
-    setSettings(readCachedSettings());
-    let active = true;
-    loadDiaryState()
-      .then((state) => {
-        if (!active) return;
-        setMoments(state.moments);
-        setCompanions(state.companions);
-        setPlaces(state.places);
-        setCollections(state.collections);
-        setSettings(state.settings);
-        setIsLoaded(true);
-      })
-      .catch(() => {
-        if (!active) return;
-        setIsLoaded(true);
-      });
-
     if (typeof window !== "undefined" && "serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
 
+    let unsubFirestore: (() => void) | null = null;
+    const unsubAuth = onAuthStateChanged(auth, async (u) => {
+      unsubFirestore?.();
+      unsubFirestore = null;
+      setUser(u);
+
+      if (!u) {
+        // Show rich read-only showcase without unauthenticated Firestore reads
+        setMoments(sortedSeedMoments());
+        setCompanions(SEED_COMPANIONS);
+        setPlaces(SEED_PLACES);
+        setCollections(SEED_COLLECTIONS);
+        setAuthLoading(false);
+        setIsLoaded(true);
+        return;
+      }
+
+      setAuthPopupFallbackUrl(null);
+      try {
+        await seedUserDemoDataIfNeeded(u.uid);
+        unsubFirestore = subscribeUserDiary(u.uid, {
+          onMoments: (list) => setMoments(list),
+          onCompanions: (list) => setCompanions(list),
+          onPlaces: (list) => setPlaces(list),
+          onCollections: (list) => setCollections(list),
+          onSettings: (s) =>
+            setSettings((prev) => ({
+              ...prev,
+              language: s.language ?? prev.language,
+              viewMode: s.viewMode ?? prev.viewMode,
+              fastCutoutDefault: s.fastCutoutDefault ?? prev.fastCutoutDefault,
+              userName: s.userName ?? prev.userName,
+              userSubtitle: s.userSubtitle ?? prev.userSubtitle,
+            })),
+        });
+      } catch {
+        showToast("Tak dapat capai data akaun — cuba refresh.");
+      } finally {
+        setAuthLoading(false);
+        setIsLoaded(true);
+      }
+    });
+
     return () => {
-      active = false;
+      unsubFirestore?.();
+      unsubAuth();
     };
-  }, []);
+  }, [showToast]);
 
-  const sortMoments = (list: Moment[]) =>
-    [...list].sort((a, b) => `${b.date}T${b.time}`.localeCompare(`${a.date}T${a.time}`));
-
-  const addMoment = useCallback(async (moment: Moment, newPlace?: PlaceStamp) => {
-    if (newPlace) {
-      await dbSavePlace(newPlace);
-      setPlaces((prev) => {
-        const exists = prev.some((p) => p.id === newPlace.id);
-        return exists ? prev.map((p) => (p.id === newPlace.id ? newPlace : p)) : [...prev, newPlace];
-      });
+  const signInWithGoogle = useCallback(async (): Promise<User | null> => {
+    const res = await signInWithGooglePopup();
+    if (res.user) {
+      setAuthPopupFallbackUrl(null);
+      await seedUserDemoDataIfNeeded(res.user.uid);
+      return res.user;
     }
-    await dbSaveMoment(moment);
-    setMoments((prev) => sortMoments([moment, ...prev.filter((m) => m.id !== moment.id)]));
-  }, []);
+    if (res.needsStandaloneBrowser && res.standaloneUrl) {
+      setAuthPopupFallbackUrl(res.standaloneUrl);
+      showToast("Buka dalam browser untuk log masuk Google.");
+    } else if (res.errorCode) {
+      showToast("Log masuk dibatalkan atau gagal.");
+    }
+    return null;
+  }, [showToast]);
 
-  const updateMoment = useCallback(async (moment: Moment) => {
-    await dbSaveMoment(moment);
-    setMoments((prev) => sortMoments(prev.map((m) => (m.id === moment.id ? moment : m))));
-  }, []);
+  const ensureSignedIn = useCallback(async (): Promise<User | null> => {
+    if (auth.currentUser) return auth.currentUser;
+    showToast("Moh log masuk Google dulu untuk simpan!");
+    return signInWithGoogle();
+  }, [signInWithGoogle, showToast]);
 
-  const deleteMoment = useCallback(async (id: string) => {
-    await dbDeleteMoment(id);
-    setMoments((prev) => prev.filter((m) => m.id !== id));
-    setSelectedMomentId((cur) => (cur === id ? null : cur));
-  }, []);
+  const signOutUser = useCallback(async () => {
+    await signOutGoogle();
+    showToast("Dah log keluar.");
+  }, [showToast]);
 
-  const toggleFavoriteMoment = useCallback(async (id: string) => {
-    setMoments((prev) => {
-      const target = prev.find((m) => m.id === id);
-      if (!target) return prev;
-      const updated = { ...target, isFavorite: !target.isFavorite };
-      dbSaveMoment(updated).catch(() => {});
-      return prev.map((m) => (m.id === id ? updated : m));
-    });
-  }, []);
+  const addMoment = useCallback(
+    async (moment: Moment, newPlace?: PlaceStamp) => {
+      const u = await ensureSignedIn();
+      if (!u) return;
+      if (newPlace) {
+        await fsSavePlace(u.uid, newPlace);
+      }
+      await fsSaveMoment(u.uid, moment);
+    },
+    [ensureSignedIn]
+  );
 
-  const saveCompanion = useCallback(async (companion: Companion) => {
-    await dbSaveCompanion(companion);
-    setCompanions((prev) => {
-      const exists = prev.some((c) => c.id === companion.id);
-      return exists ? prev.map((c) => (c.id === companion.id ? companion : c)) : [...prev, companion];
-    });
-  }, []);
+  const updateMoment = useCallback(
+    async (moment: Moment) => {
+      const u = await ensureSignedIn();
+      if (!u) return;
+      await fsSaveMoment(u.uid, moment);
+    },
+    [ensureSignedIn]
+  );
 
-  const deleteCompanion = useCallback(async (id: string) => {
-    await dbDeleteCompanion(id);
-    setCompanions((prev) => prev.filter((c) => c.id !== id));
-  }, []);
+  const deleteMoment = useCallback(
+    async (id: string) => {
+      const u = await ensureSignedIn();
+      if (!u) return;
+      await fsDeleteMoment(u.uid, id);
+      setSelectedMomentId((cur) => (cur === id ? null : cur));
+    },
+    [ensureSignedIn]
+  );
 
-  const savePlace = useCallback(async (place: PlaceStamp) => {
-    await dbSavePlace(place);
-    setPlaces((prev) => {
-      const exists = prev.some((p) => p.id === place.id);
-      return exists ? prev.map((p) => (p.id === place.id ? place : p)) : [...prev, place];
-    });
-    // Sync display fields on matching moments
-    setMoments((prev) => {
-      const updatedList = prev.map((m) => {
-        if (m.placeId !== place.id) return m;
-        const u = {
+  const toggleFavoriteMoment = useCallback(
+    async (id: string) => {
+      const u = await ensureSignedIn();
+      if (!u) return;
+      const target = moments.find((m) => m.id === id);
+      if (!target) return;
+      await fsSaveMoment(u.uid, { ...target, isFavorite: !target.isFavorite });
+    },
+    [ensureSignedIn, moments]
+  );
+
+  const saveCompanion = useCallback(
+    async (companion: Companion) => {
+      const u = await ensureSignedIn();
+      if (!u) return;
+      await fsSaveCompanion(u.uid, companion);
+    },
+    [ensureSignedIn]
+  );
+
+  const deleteCompanion = useCallback(
+    async (id: string) => {
+      const u = await ensureSignedIn();
+      if (!u) return;
+      await fsDeleteCompanion(u.uid, id);
+    },
+    [ensureSignedIn]
+  );
+
+  const savePlace = useCallback(
+    async (place: PlaceStamp) => {
+      const u = await ensureSignedIn();
+      if (!u) return;
+      await fsSavePlace(u.uid, place);
+      const matching = moments.filter((m) => m.placeId === place.id);
+      for (const m of matching) {
+        await fsSaveMoment(u.uid, {
           ...m,
           placeName: place.name,
           placeAddress: place.address,
           placeInitials: place.initials,
           placeColor: place.color,
           unstamped: !place.isStamped,
-        };
-        dbSaveMoment(u).catch(() => {});
-        return u;
-      });
-      return updatedList;
-    });
-  }, []);
+        });
+      }
+    },
+    [ensureSignedIn, moments]
+  );
 
   const stampPlace = useCallback(
     async (placeId: string) => {
       const existing = places.find((p) => p.id === placeId);
       if (!existing) return;
-      const stamped: PlaceStamp = { ...existing, isStamped: true, stampStyle: existing.stampStyle === "postage" ? "postage" : "rubber" };
+      const stamped: PlaceStamp = {
+        ...existing,
+        isStamped: true,
+        stampStyle: existing.stampStyle === "postage" ? "postage" : "rubber",
+      };
       await savePlace(stamped);
-      showToast(`Dah cop ${stamped.name}!`);
+      if (auth.currentUser) {
+        showToast(`Dah cop ${stamped.name}!`);
+      }
     },
     [places, savePlace, showToast]
   );
 
-  const saveCollection = useCallback(async (collection: Collection) => {
-    await dbSaveCollection(collection);
-    setCollections((prev) => {
-      const exists = prev.some((c) => c.id === collection.id);
-      return exists ? prev.map((c) => (c.id === collection.id ? collection : c)) : [...prev, collection];
-    });
-  }, []);
+  const saveCollection = useCallback(
+    async (collection: Collection) => {
+      const u = await ensureSignedIn();
+      if (!u) return;
+      await fsSaveCollection(u.uid, collection);
+    },
+    [ensureSignedIn]
+  );
 
-  const deleteCollection = useCallback(async (id: string) => {
-    await dbDeleteCollection(id);
-    setCollections((prev) => prev.filter((c) => c.id !== id));
-  }, []);
+  const deleteCollection = useCallback(
+    async (id: string) => {
+      const u = await ensureSignedIn();
+      if (!u) return;
+      await fsDeleteCollection(u.uid, id);
+    },
+    [ensureSignedIn]
+  );
 
   const toggleSaveInCollection = useCallback(
     async (saveId: string, collectionId: string) => {
+      const u = await ensureSignedIn();
+      if (!u) return;
       const col = collections.find((c) => c.id === collectionId);
       if (!col) return;
       const has = col.saveIds.includes(saveId);
-      const next: Collection = {
+      await fsSaveCollection(u.uid, {
         ...col,
         saveIds: has ? col.saveIds.filter((s) => s !== saveId) : [...col.saveIds, saveId],
-      };
-      await saveCollection(next);
+      });
     },
-    [collections, saveCollection]
+    [ensureSignedIn, collections]
   );
 
   const updateSaveItem = useCallback(
     async (momentId: string, save: SaveItem) => {
+      const u = await ensureSignedIn();
+      if (!u) return;
       const moment = moments.find((m) => m.id === momentId);
       if (!moment) return;
-      const updated: Moment = {
+      await fsSaveMoment(u.uid, {
         ...moment,
         saves: moment.saves.map((s) => (s.id === save.id ? save : s)),
-      };
-      await updateMoment(updated);
+      });
     },
-    [moments, updateMoment]
+    [ensureSignedIn, moments]
   );
 
   const updateSettings = useCallback(async (patch: Partial<AppSettings>) => {
-    setSettings((prev) => {
-      const next = { ...prev, ...patch };
-      dbSaveSettings(next).catch(() => {});
-      return next;
-    });
+    const next = { ...settingsRef.current, ...patch };
+    setSettings(next);
+    // Keep removeBgApiKey strictly in browser memory — never save third-party secrets to Firestore
+    if (auth.currentUser) {
+      await fsSaveUserSettings(auth.currentUser.uid, next);
+    }
   }, []);
 
   const clearAllData = useCallback(async () => {
-    await dbClearAllData(settings);
-    setMoments([]);
-    setCompanions([]);
-    setPlaces([]);
-    setCollections([]);
+    const u = await ensureSignedIn();
+    if (!u) return;
+    await fsClearUserData(u.uid);
     showToast("Dah cuci semua data yob");
-  }, [settings, showToast]);
+  }, [ensureSignedIn, showToast]);
 
   const restoreDemoData = useCallback(async () => {
-    const next = await dbRestoreDemoData(settings);
-    setMoments(next.moments);
-    setCompanions(next.companions);
-    setPlaces(next.places);
-    setCollections(next.collections);
+    const u = await ensureSignedIn();
+    if (!u) return;
+    await fsRestoreDemoData(u.uid, settingsRef.current);
     showToast("Data contoh dah masuk balik!");
-  }, [settings, showToast]);
+  }, [ensureSignedIn, showToast]);
 
   const exportBackup = useCallback(async () => {
-    return dbExportBackupJson();
-  }, []);
+    const state: DiaryState = {
+      moments,
+      companions,
+      places,
+      collections,
+      settings: {
+        ...settingsRef.current,
+        removeBgApiKey: undefined,
+      },
+    };
+    return JSON.stringify(
+      {
+        app: "MakanPaDia",
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        data: state,
+      },
+      null,
+      2
+    );
+  }, [moments, companions, places, collections]);
 
   const importBackup = useCallback(
-    async (json: string) => {
-      const next = await dbImportBackupJson(json);
-      setMoments(next.moments);
-      setCompanions(next.companions);
-      setPlaces(next.places);
-      setCollections(next.collections);
-      setSettings(next.settings);
+    async (rawJson: string) => {
+      const u = await ensureSignedIn();
+      if (!u) return;
+      const parsed = JSON.parse(rawJson);
+      const data = (parsed?.data ?? parsed) as Partial<DiaryState>;
+      if (!Array.isArray(data.moments) || !Array.isArray(data.companions)) {
+        throw new Error("Fail JSON tak sah.");
+      }
+      await fsClearUserData(u.uid);
+      for (const c of data.companions) await fsSaveCompanion(u.uid, c);
+      for (const p of Array.isArray(data.places) ? data.places : []) await fsSavePlace(u.uid, p);
+      for (const col of Array.isArray(data.collections) ? data.collections : []) {
+        await fsSaveCollection(u.uid, col);
+      }
+      for (const m of data.moments) await fsSaveMoment(u.uid, m);
+      if (data.settings) {
+        const merged = { ...settingsRef.current, ...data.settings, removeBgApiKey: settingsRef.current.removeBgApiKey };
+        setSettings(merged);
+        await fsSaveUserSettings(u.uid, merged);
+      }
       showToast("Sandaran dah dipulihkan!");
     },
-    [showToast]
+    [ensureSignedIn, showToast]
   );
 
   const allSaves = useMemo(() => {
@@ -348,6 +480,12 @@ export function DiaryProvider({ children }: { children: ReactNode }) {
 
   const value: DiaryContextValue = {
     isLoaded,
+    user,
+    authLoading,
+    authPopupFallbackUrl,
+    dismissAuthFallback: () => setAuthPopupFallbackUrl(null),
+    signInWithGoogle,
+    signOutUser,
     moments,
     companions,
     places,

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { ExternalLink, X } from "lucide-react";
 import { useDiary } from "@/context/DiaryContext";
 import { BottomNav } from "./BottomNav";
 import { PlateLogo } from "./ui/PlateLogo";
@@ -15,6 +16,8 @@ import { SearchModal } from "./modals/SearchModal";
 export function AppShell({ children }: { children: ReactNode }) {
   const {
     isLoaded,
+    authPopupFallbackUrl,
+    dismissAuthFallback,
     captureOpen,
     capturePreset,
     closeCapture,
@@ -42,7 +45,30 @@ export function AppShell({ children }: { children: ReactNode }) {
             </p>
           </div>
         ) : (
-          <main>{children}</main>
+          <>
+            {authPopupFallbackUrl && (
+              <div className="mx-4 mt-3 rounded-2xl bg-[#3D405B] text-[#F4F1DE] px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-md">
+                <a
+                  href={authPopupFallbackUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[12px] font-extrabold text-[#F2CC8F] inline-flex items-center gap-1.5 underline underline-offset-2"
+                >
+                  <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                  Open in Browser to Sign In
+                </a>
+                <button
+                  type="button"
+                  onClick={dismissAuthFallback}
+                  aria-label="Close banner"
+                  className="p-1 text-[#F4F1DE]/80 hover:text-white cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+            <main>{children}</main>
+          </>
         )}
 
         <BottomNav />
@@ -85,7 +111,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 18 }}
-              className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full bg-[#3D405B] text-white text-[12px] font-bold shadow-lg whitespace-nowrap"
+              className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full bg-[#3D405B] text-[#F4F1DE] text-[12px] font-bold shadow-lg whitespace-nowrap"
             >
               {toastMessage}
             </motion.div>
