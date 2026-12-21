@@ -98,8 +98,8 @@ export function CalendarView() {
               className={cn(
                 "px-3.5 py-1.5 rounded-full text-[12px] font-bold transition-all shrink-0 cursor-pointer",
                 active
-                  ? "bg-[#2D4BA6] text-white shadow-[0_4px_12px_-3px_rgba(45,75,166,0.45)]"
-                  : "bg-white text-[#525E7A] hover:text-[#17203A] shadow-sm"
+                  ? "bg-[#E07A5F] text-white shadow-[0_4px_12px_-3px_rgba(61,64,91,0.45)]"
+                  : "bg-[#FFFDF7] text-[#575A76] hover:text-[#3D405B] shadow-sm"
               )}
             >
               {p.label}
@@ -112,10 +112,10 @@ export function CalendarView() {
       <section className="pd-card p-4">
         <div className="flex items-start justify-between mb-3">
           <div>
-            <h2 className="text-[20px] font-extrabold tracking-[-0.02em] text-[#17203A]">
+            <h2 className="text-[20px] font-extrabold tracking-[-0.02em] text-[#3D405B]">
               {formatMonthYear(yearMonth, lang)}
             </h2>
-            <p className="text-[11.5px] font-medium text-[#66708A]">
+            <p className="text-[11.5px] font-medium text-[#6D708A]">
               {monthSaveCount} {tr("saves")} · {monthMoments.length}{" "}
               {monthMoments.length === 1 ? tr("moment") : tr("moments")}
             </p>
@@ -125,7 +125,7 @@ export function CalendarView() {
               type="button"
               onClick={() => shiftMonth(-1)}
               aria-label="Previous month"
-              className="w-8 h-8 rounded-full bg-[#F1F3FB] text-[#2D4BA6] flex items-center justify-center hover:bg-[#E3E8FA] cursor-pointer"
+              className="w-8 h-8 rounded-full bg-[#F4EFDC] text-[#E07A5F] flex items-center justify-center hover:bg-[#F9DDD3] cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -133,7 +133,7 @@ export function CalendarView() {
               type="button"
               onClick={() => shiftMonth(1)}
               aria-label="Next month"
-              className="w-8 h-8 rounded-full bg-[#F1F3FB] text-[#2D4BA6] flex items-center justify-center hover:bg-[#E3E8FA] cursor-pointer"
+              className="w-8 h-8 rounded-full bg-[#F4EFDC] text-[#E07A5F] flex items-center justify-center hover:bg-[#F9DDD3] cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -141,8 +141,11 @@ export function CalendarView() {
         </div>
 
         <div className="grid grid-cols-7 gap-1 text-center mb-1.5">
-          {["M", "T", "W", "T", "F", "S", "S"].map((wd, i) => (
-            <span key={i} className="text-[10px] font-bold text-[#8A94AF]">
+          {(lang === "en"
+            ? ["M", "T", "W", "T", "F", "S", "S"]
+            : ["I", "S", "R", "K", "J", "S", "A"]
+          ).map((wd, i) => (
+            <span key={i} className="text-[10px] font-bold text-[#7F8199]">
               {wd}
             </span>
           ))}
@@ -166,14 +169,14 @@ export function CalendarView() {
                 className={cn(
                   "h-[56px] rounded-2xl flex flex-col items-center justify-start pt-1 relative transition-all cursor-pointer",
                   isSelected
-                    ? "bg-[#E8EEFC] ring-2 ring-[#2D4BA6]/45"
+                    ? "bg-[#FDECE6] ring-2 ring-[#E07A5F]/45"
                     : "hover:bg-[#F5F6FC]"
                 )}
               >
                 <span
                   className={cn(
                     "text-[10px] font-bold leading-none",
-                    isSelected ? "text-[#2D4BA6]" : saves.length > 0 ? "text-[#17203A]" : "text-[#9AA4BE]"
+                    isSelected ? "text-[#E07A5F]" : saves.length > 0 ? "text-[#3D405B]" : "text-[#9193A8]"
                   )}
                 >
                   {cell.day}
@@ -188,7 +191,7 @@ export function CalendarView() {
                       className="w-9 h-9 object-contain"
                     />
                     {saves.length > 1 && (
-                      <span className="absolute -top-0.5 -right-2 px-1 min-w-[16px] h-[14px] rounded-full bg-[#DCE6FC] text-[#2D4BA6] text-[8.5px] font-extrabold flex items-center justify-center border border-white">
+                      <span className="absolute -top-0.5 -right-2 px-1 min-w-[16px] h-[14px] rounded-full bg-[#F2CC8F] text-[#E07A5F] text-[8.5px] font-extrabold flex items-center justify-center border border-white">
                         +{saves.length - 1}
                       </span>
                     )}
@@ -199,9 +202,9 @@ export function CalendarView() {
           })}
         </div>
 
-        <div className="mt-3 pt-2.5 border-t border-[#EEF0F8] flex items-center justify-between text-[11px] font-semibold text-[#66708A]">
+        <div className="mt-3 pt-2.5 border-t border-[#ECE6CE] flex items-center justify-between text-[11px] font-semibold text-[#6D708A]">
           <span>{tr("daysAtTable", { count: byDate.size })}</span>
-          <span className="text-[#2D4BA6]">{selectedDay.slice(5)}</span>
+          <span className="text-[#E07A5F]">{selectedDay.slice(5)}</span>
         </div>
       </section>
 
@@ -209,19 +212,19 @@ export function CalendarView() {
       <section className="space-y-2.5">
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full border-2 border-[#2D4BA6]" />
-            <h3 className="text-[15px] font-extrabold text-[#17203A]">
+            <span className="w-2.5 h-2.5 rounded-full border-2 border-[#E07A5F]" />
+            <h3 className="text-[15px] font-extrabold text-[#3D405B]">
               {formatDayHeading(selectedDay, lang)}
             </h3>
           </div>
-          <span className="text-[11px] font-medium text-[#66708A]">
+          <span className="text-[11px] font-medium text-[#6D708A]">
             {selectedMoments.reduce((n, m) => n + m.saves.length, 0)} {tr("saves")} ·{" "}
             {selectedMoments.length} {selectedMoments.length === 1 ? tr("moment") : tr("moments")}
           </span>
         </div>
 
         {selectedMoments.length === 0 ? (
-          <div className="pd-card-sm p-5 text-center text-[12.5px] text-[#66708A]">
+          <div className="pd-card-sm p-5 text-center text-[12.5px] text-[#6D708A]">
             {tr("noResults")}
           </div>
         ) : (
@@ -235,13 +238,13 @@ export function CalendarView() {
                 <div className="flex items-center gap-2 min-w-0">
                   <PlaceBadge initials={m.placeInitials} color={m.placeColor} size={26} />
                   <div className="min-w-0">
-                    <p className="text-[13.5px] font-extrabold text-[#17203A] truncate">
+                    <p className="text-[13.5px] font-extrabold text-[#3D405B] truncate">
                       {m.placeName}
                     </p>
-                    <p className="text-[11px] text-[#66708A]">{formatTime12h(m.time)}</p>
+                    <p className="text-[11px] text-[#6D708A]">{formatTime12h(m.time)}</p>
                   </div>
                 </div>
-                {m.notes && <StickyNote className="w-4 h-4 text-[#2D4BA6] shrink-0" />}
+                {m.notes && <StickyNote className="w-4 h-4 text-[#E07A5F] shrink-0" />}
               </button>
 
               <div className="pd-tray mt-3 px-3 py-3 flex items-end gap-3 overflow-x-auto no-scrollbar">
@@ -254,14 +257,14 @@ export function CalendarView() {
                       rotate={idx % 2 === 0 ? -2 : 2}
                       onClick={() => openSaveDetail(m.id, s.id)}
                     />
-                    <span className="font-hand text-[16px] text-[#3A4563] mt-0.5 leading-none">
+                    <span className="font-hand text-[16px] text-[#3D405B] mt-0.5 leading-none">
                       {clampLabel(s.label, 15)}
                     </span>
                   </div>
                 ))}
               </div>
               {m.notes && (
-                <p className="text-[12px] text-[#525E7A] mt-2.5 italic">&ldquo;{m.notes}&rdquo;</p>
+                <p className="text-[12px] text-[#575A76] mt-2.5 italic">&ldquo;{m.notes}&rdquo;</p>
               )}
             </div>
           ))

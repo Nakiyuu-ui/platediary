@@ -48,8 +48,8 @@ export default function ToolsPage() {
   const tickets = [
     {
       no: "NO. 01",
-      title: lang === "ms" ? "Koleksi" : "Collections",
-      desc: lang === "ms" ? "Papan pilihan sendiri" : "Your saved food boards",
+      title: lang === "en" ? "Collections" : "Koleksi",
+      desc: lang === "prk" ? "Papan port kome" : lang === "ms" ? "Papan pilihan sendiri" : "Your saved boards",
       icon: FolderHeart,
       inBar: false,
       tilt: -1.6,
@@ -58,7 +58,7 @@ export default function ToolsPage() {
     {
       no: "NO. 02",
       title: tr("navStamps"),
-      desc: lang === "ms" ? "Cop tempat makan" : "Every place, stamped",
+      desc: lang === "prk" ? "Port kome bercop" : lang === "ms" ? "Cop tempat makan" : "Every place, stamped",
       icon: Stamp,
       inBar: true,
       tilt: 1.2,
@@ -66,8 +66,8 @@ export default function ToolsPage() {
     },
     {
       no: "NO. 03",
-      title: lang === "ms" ? "Kad kongsi" : "Share cards",
-      desc: lang === "ms" ? "Sedia untuk IG & Threads" : "Scrapbook PNG exports",
+      title: lang === "en" ? "Share cards" : "Kad kongsi",
+      desc: lang === "prk" ? "Sedia masuk Story" : "Scrapbook PNG exports",
       icon: Share2,
       inBar: false,
       tilt: -0.9,
@@ -78,8 +78,8 @@ export default function ToolsPage() {
     },
     {
       no: "NO. 04",
-      title: "Tags",
-      desc: lang === "ms" ? "Cari ikut kata kunci" : "Bites in your own words",
+      title: "Tag",
+      desc: lang === "prk" ? "Cari ikut gaya kome" : "Bites in your own words",
       icon: Tag,
       inBar: false,
       tilt: 1.5,
@@ -90,8 +90,8 @@ export default function ToolsPage() {
     },
     {
       no: "NO. 05",
-      title: lang === "ms" ? "Mood" : "Moods",
-      desc: lang === "ms" ? "Rasa & suasana meja" : "How each table felt",
+      title: "Mood",
+      desc: lang === "prk" ? "Perasaan masa makan" : "How each table felt",
       icon: Smile,
       inBar: false,
       tilt: -1.4,
@@ -100,7 +100,7 @@ export default function ToolsPage() {
     {
       no: "NO. 06",
       title: tr("navYou"),
-      desc: lang === "ms" ? "Ringkasan & Disajikan" : "Your table, remembered",
+      desc: lang === "prk" ? "Ringkasan & Dah Hidang" : "Your table, remembered",
       icon: User,
       inBar: true,
       tilt: 0.9,
@@ -108,8 +108,8 @@ export default function ToolsPage() {
     },
     {
       no: "NO. 07",
-      title: lang === "ms" ? "Kegemaran" : "Favorites",
-      desc: lang === "ms" ? "Momen paling sayang" : "Your best bites saved",
+      title: lang === "en" ? "Favorites" : "Paling Sayang",
+      desc: lang === "prk" ? "Yang padu-padu je" : "Your best bites saved",
       icon: Heart,
       inBar: false,
       tilt: -1.1,
@@ -118,7 +118,7 @@ export default function ToolsPage() {
     {
       no: "NO. 08",
       title: tr("tabMap"),
-      desc: lang === "ms" ? "Pin seluruh bandar" : "Your KL food footprint",
+      desc: lang === "prk" ? "Jejak makan kome" : "Your food footprint",
       icon: MapPin,
       inBar: false,
       tilt: 1.4,
@@ -126,8 +126,8 @@ export default function ToolsPage() {
     },
     {
       no: "NO. 09",
-      title: lang === "ms" ? "Sandaran" : "Backup",
-      desc: lang === "ms" ? "Simpan atau pulih JSON" : "Local JSON export",
+      title: lang === "en" ? "Backup" : "Sandaran",
+      desc: lang === "prk" ? "Simpan fail JSON" : "Local JSON export",
       icon: Download,
       inBar: false,
       tilt: -1.2,
@@ -148,7 +148,7 @@ export default function ToolsPage() {
   const moodGroups = useMemo(() => {
     const map = new Map<string, typeof moments>();
     for (const m of moments) {
-      const key = m.mood || "Cozy";
+      const key = m.mood || "Santai Beno";
       map.set(key, [...(map.get(key) ?? []), m]);
     }
     return Array.from(map.entries());
@@ -163,14 +163,14 @@ export default function ToolsPage() {
     await saveCollection({
       id: uid("col"),
       name: nm,
-      description: "Custom PlateDiary board",
+      description: "Papan pilihan kome",
       color: BADGE_COLORS[collections.length % BADGE_COLORS.length],
       icon: "Heart",
       saveIds: [],
       createdAt: new Date().toISOString(),
     });
     setNewColName("");
-    showToast(`Created "${nm}"`);
+    showToast(`Dah buat "${nm}"!`);
   };
 
   const handleExport = async () => {
@@ -179,10 +179,10 @@ export default function ToolsPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `platediary-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `makanpadia-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast("Backup downloaded!");
+    showToast("Sandaran siap dimuat turun!");
   };
 
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -193,23 +193,21 @@ export default function ToolsPage() {
       await importBackup(text);
       setDrawer(null);
     } catch {
-      showToast("Invalid backup JSON");
+      showToast("Fail JSON tak sah yob");
     }
   };
 
-  // Group tickets into 3 clothesline rows
   const rows = [tickets.slice(0, 3), tickets.slice(3, 6), tickets.slice(6, 9)];
 
   return (
     <div className="px-4 pt-6 pb-8 space-y-5">
       <header>
-        <h1 className="text-[30px] font-extrabold tracking-[-0.03em] text-[#17203A] leading-tight">
+        <h1 className="text-[30px] font-extrabold tracking-[-0.03em] text-[#3D405B] leading-tight">
           {tr("toolsTitle")}
         </h1>
-        <p className="text-[13px] text-[#66708A] mt-0.5">{tr("toolsSubtitle")}</p>
+        <p className="text-[13px] text-[#6D708A] mt-0.5">{tr("toolsSubtitle")}</p>
       </header>
 
-      {/* 3 Clothesline Rows */}
       <div className="space-y-6 pt-1">
         {rows.map((row, rowIdx) => (
           <div key={rowIdx} className="relative pt-3">
@@ -225,30 +223,29 @@ export default function ToolsPage() {
                     whileTap={{ scale: 0.96 }}
                     onClick={item.action}
                     style={{ transform: `rotate(${item.tilt}deg)` }}
-                    className="ticket-card rounded-b-[14px] rounded-t-[6px] pt-5 pb-3.5 px-2 text-left flex flex-col justify-between min-h-[144px] cursor-pointer"
+                    className="ticket-card rounded-b-[14px] rounded-t-[6px] pt-5 pb-3.5 px-2 text-left flex flex-col justify-between min-h-[146px] cursor-pointer"
                   >
-                    {/* Hanging circular pin clip */}
-                    <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-[#66708A] border-[3px] border-[#F4F3FB] shadow-sm" />
+                    <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-[#3D405B] border-[3px] border-[#F4F1DE] shadow-sm" />
 
                     <div className="flex flex-col items-start gap-1">
-                      <span className="text-[8px] font-extrabold tracking-[0.12em] text-[#8A94AF]">
+                      <span className="text-[8px] font-extrabold tracking-[0.12em] text-[#7F8199]">
                         {item.no}
                       </span>
                       {item.inBar && (
-                        <span className="px-1.5 py-0.5 rounded-full bg-[#E8EEFC] text-[#2D4BA6] text-[7px] font-extrabold tracking-[0.06em]">
+                        <span className="px-1.5 py-0.5 rounded-full bg-[#F2CC8F] text-[#3D405B] text-[7px] font-extrabold tracking-[0.05em]">
                           {tr("inYourBar")}
                         </span>
                       )}
-                      <span className="w-8 h-8 rounded-xl bg-[#F2F4FC] text-[#2D4BA6] flex items-center justify-center mt-1">
+                      <span className="w-8 h-8 rounded-xl bg-[#FDECE6] text-[#E07A5F] flex items-center justify-center mt-1">
                         <Icon className="w-4 h-4" strokeWidth={2.2} />
                       </span>
                     </div>
 
                     <div className="mt-2">
-                      <h2 className="text-[12.5px] font-extrabold text-[#17203A] leading-tight">
+                      <h2 className="text-[12.5px] font-extrabold text-[#3D405B] leading-tight">
                         {item.title}
                       </h2>
-                      <p className="text-[9.5px] text-[#66708A] leading-snug mt-0.5">
+                      <p className="text-[9.5px] text-[#6D708A] leading-snug mt-0.5">
                         {item.desc}
                       </p>
                     </div>
@@ -260,29 +257,28 @@ export default function ToolsPage() {
         ))}
       </div>
 
-      {/* Drawers */}
       <AnimatePresence>
         {drawer && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-[#17203A]/40 backdrop-blur-[2px] flex items-end justify-center p-3"
+            className="fixed inset-0 z-50 bg-[#3D405B]/45 backdrop-blur-[2px] flex items-end justify-center p-3"
           >
             <motion.div
               initial={{ y: 60, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 60, opacity: 0 }}
-              className="w-full max-w-[406px] max-h-[82dvh] overflow-y-auto bg-white rounded-[28px] p-5 shadow-2xl space-y-4"
+              className="w-full max-w-[406px] max-h-[82dvh] overflow-y-auto bg-[#FFFDF7] rounded-[28px] p-5 shadow-2xl space-y-4"
             >
-              <div className="flex items-center justify-between sticky top-0 bg-white pb-2">
-                <h3 className="text-[18px] font-extrabold text-[#17203A] capitalize">
+              <div className="flex items-center justify-between sticky top-0 bg-[#FFFDF7] pb-2">
+                <h3 className="text-[18px] font-extrabold text-[#3D405B] capitalize">
                   {drawer}
                 </h3>
                 <button
                   type="button"
                   onClick={() => setDrawer(null)}
-                  className="w-8 h-8 rounded-full bg-[#F1F3FB] flex items-center justify-center text-[#66708A] cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-[#F4F1DE] flex items-center justify-center text-[#6D708A] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -295,33 +291,30 @@ export default function ToolsPage() {
                       type="text"
                       value={newColName}
                       onChange={(e) => setNewColName(e.target.value)}
-                      placeholder="New collection (e.g. Penang Trip)"
-                      className="flex-1 px-3.5 py-2 rounded-full bg-[#F4F5FC] text-[13px] outline-none"
+                      placeholder="Koleksi baru (cth: Trip Ipoh)"
+                      className="flex-1 px-3.5 py-2 rounded-full bg-[#F4F1DE] text-[13px] outline-none"
                     />
                     <button
                       type="submit"
-                      className="px-3.5 py-2 rounded-full bg-[#2D4BA6] text-white text-[12px] font-bold flex items-center gap-1 cursor-pointer"
+                      className="px-3.5 py-2 rounded-full bg-[#E07A5F] text-white text-[12px] font-bold flex items-center gap-1 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      Add
+                      Tambah
                     </button>
                   </form>
 
                   {collections.map((col) => {
                     const items = allSaves.filter((x) => col.saveIds.includes(x.save.id));
                     return (
-                      <div key={col.id} className="rounded-2xl bg-[#F6F7FC] p-3.5 space-y-2">
+                      <div key={col.id} className="rounded-2xl bg-[#FAF5E6] p-3.5 space-y-2">
                         <div className="flex items-center justify-between">
                           <div>
-                            <h4 className="text-[14px] font-extrabold text-[#17203A]">
+                            <h4 className="text-[14px] font-extrabold text-[#3D405B]">
                               {col.name}
                             </h4>
-                            <p className="text-[11px] text-[#66708A]">{items.length} stickers</p>
+                            <p className="text-[11px] text-[#6D708A]">{items.length} gambo</p>
                           </div>
-                          <span
-                            style={{ backgroundColor: col.color }}
-                            className="w-3 h-3 rounded-full"
-                          />
+                          <span style={{ backgroundColor: col.color }} className="w-3 h-3 rounded-full" />
                         </div>
                         {items.length > 0 && (
                           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
@@ -356,8 +349,8 @@ export default function ToolsPage() {
                         className={cn(
                           "px-3 py-1.5 rounded-full text-[12px] font-bold cursor-pointer",
                           selectedTag === tag
-                            ? "bg-[#2D4BA6] text-white"
-                            : "bg-[#EFF1FA] text-[#17203A]"
+                            ? "bg-[#E07A5F] text-white"
+                            : "bg-[#F7EFD9] text-[#3D405B]"
                         )}
                       >
                         #{tag} <span className="opacity-65">{count}</span>
@@ -376,10 +369,10 @@ export default function ToolsPage() {
                             setDrawer(null);
                             openSaveDetail(moment.id, save.id);
                           }}
-                          className="rounded-2xl bg-[#F6F7FC] p-2 flex flex-col items-center cursor-pointer"
+                          className="rounded-2xl bg-[#FAF5E6] p-2 flex flex-col items-center cursor-pointer"
                         >
                           <StickerImg src={save.imageUrl} alt={save.label} size={64} />
-                          <span className="font-hand text-[14px] text-[#3A4563] truncate max-w-full">
+                          <span className="font-hand text-[14px] text-[#3D405B] truncate max-w-full">
                             {save.label}
                           </span>
                         </button>
@@ -391,11 +384,11 @@ export default function ToolsPage() {
               {drawer === "moods" && (
                 <div className="space-y-3">
                   {moodGroups.map(([mood, items]) => (
-                    <div key={mood} className="rounded-2xl bg-[#F6F7FC] p-3.5 space-y-2">
+                    <div key={mood} className="rounded-2xl bg-[#FAF5E6] p-3.5 space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-[14px] font-extrabold text-[#17203A]">{mood}</span>
-                        <span className="text-[11px] font-bold text-[#2D4BA6]">
-                          {items.length} {items.length === 1 ? "moment" : "moments"}
+                        <span className="text-[14px] font-extrabold text-[#3D405B]">{mood}</span>
+                        <span className="text-[11px] font-bold text-[#81B29A]">
+                          {items.length} lepak
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
@@ -414,8 +407,8 @@ export default function ToolsPage() {
               {drawer === "favorites" && (
                 <div className="space-y-2.5">
                   {favMoments.length === 0 ? (
-                    <p className="text-[13px] text-[#66708A] text-center py-6">
-                      Tap the heart on any Moment to pin it here.
+                    <p className="text-[13px] text-[#6D708A] text-center py-6">
+                      Tekan hati kat mana-mana lepak untuk simpan sini yob.
                     </p>
                   ) : (
                     favMoments.map((m) => (
@@ -426,14 +419,14 @@ export default function ToolsPage() {
                           setDrawer(null);
                           openMomentDetail(m.id);
                         }}
-                        className="w-full rounded-2xl bg-[#F6F7FC] p-3 flex items-center justify-between text-left cursor-pointer"
+                        className="w-full rounded-2xl bg-[#FAF5E6] p-3 flex items-center justify-between text-left cursor-pointer"
                       >
                         <div className="min-w-0">
-                          <p className="text-[13.5px] font-extrabold text-[#17203A] truncate">
+                          <p className="text-[13.5px] font-extrabold text-[#3D405B] truncate">
                             {m.placeName}
                           </p>
-                          <p className="text-[11px] text-[#66708A]">
-                            {formatShortDate(m.date, lang)} · {m.saves.length} saves
+                          <p className="text-[11px] text-[#6D708A]">
+                            {formatShortDate(m.date, lang)} · {m.saves.length} gambo
                           </p>
                         </div>
                         <div className="flex -space-x-3 shrink-0">
@@ -449,14 +442,13 @@ export default function ToolsPage() {
 
               {drawer === "backup" && (
                 <div className="space-y-3">
-                  <p className="text-[12.5px] text-[#66708A]">
-                    All moments, stickers, companions, and stamps stay private in your browser.
-                    Export a JSON file anytime to back up or move devices.
+                  <p className="text-[12.5px] text-[#6D708A]">
+                    Semua gambo, cop port & kome disimpan peribadi kat browser mike. Muat turun JSON bila-bila masa.
                   </p>
                   <button
                     type="button"
                     onClick={handleExport}
-                    className="w-full py-3 rounded-full bg-[#2D4BA6] text-white text-[13.5px] font-bold flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full py-3 rounded-full bg-[#E07A5F] text-white text-[13.5px] font-extrabold flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Download className="w-4 h-4" />
                     {tr("exportBackup")}
@@ -471,7 +463,7 @@ export default function ToolsPage() {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="w-full py-3 rounded-full bg-[#E8EEFC] text-[#2D4BA6] text-[13.5px] font-bold flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full py-3 rounded-full bg-[#FDECE6] text-[#E07A5F] text-[13.5px] font-bold flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Upload className="w-4 h-4" />
                     {tr("importBackup")}

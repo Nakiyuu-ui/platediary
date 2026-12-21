@@ -24,7 +24,7 @@ export function TableTabs({ active, onChange }: TableTabsProps) {
 
   return (
     <div className="px-4 pb-3">
-      <div className="bg-[#E8EAF6] rounded-full p-1 flex items-center justify-between gap-0.5">
+      <div className="bg-[#EAE4CE] rounded-full p-1 flex items-center justify-between gap-0.5">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = active === tab.id;
@@ -36,14 +36,14 @@ export function TableTabs({ active, onChange }: TableTabsProps) {
               onClick={() => onChange(tab.id)}
               className={cn(
                 "relative flex items-center justify-center gap-1.5 rounded-full py-2 transition-all cursor-pointer",
-                isActive ? "px-3.5 text-[#2D4BA6] font-bold flex-[1.6]" : "px-2.5 text-[#66708A] hover:text-[#17203A] flex-1"
+                isActive ? "px-3.5 text-[#E07A5F] font-bold flex-[1.6]" : "px-2.5 text-[#6D708A] hover:text-[#3D405B] flex-1"
               )}
             >
               {isActive && (
                 <motion.span
                   layoutId="pd-table-active-tab"
                   transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 bg-white rounded-full shadow-[0_3px_10px_-2px_rgba(45,75,166,0.2)]"
+                  className="absolute inset-0 bg-[#FFFDF7] rounded-full shadow-[0_3px_10px_-2px_rgba(61,64,91,0.2)]"
                 />
               )}
               <Icon className="w-[15px] h-[15px] relative z-10 shrink-0" strokeWidth={isActive ? 2.4 : 2} />

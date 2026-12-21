@@ -7,7 +7,7 @@ import { useDiary } from "@/context/DiaryContext";
 import type { ShareCardTarget } from "@/lib/types";
 import { cn, formatFullDate, formatTime12h } from "@/lib/utils";
 
-type CardTheme = "lavender" | "receipt" | "royal";
+type CardTheme = "eggshell" | "receipt" | "indigo";
 type Aspect = "4:5" | "9:16";
 
 function loadCanvasImage(src: string): Promise<HTMLImageElement | null> {
@@ -27,9 +27,9 @@ export function ShareCardModal({
   target: ShareCardTarget;
   onClose: () => void;
 }) {
-  const { moments, placeMap, companionMap, tr, showToast } = useDiary();
+  const { moments, placeMap, companionMap, lang, tr, showToast } = useDiary();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [theme, setTheme] = useState<CardTheme>("lavender");
+  const [theme, setTheme] = useState<CardTheme>("eggshell");
   const [aspect, setAspect] = useState<Aspect>("4:5");
   const [rendering, setRendering] = useState(false);
 
@@ -38,10 +38,10 @@ export function ShareCardModal({
       const p = placeMap.get(target.placeId);
       const visits = moments.filter((m) => m.placeId === target.placeId);
       return {
-        eyebrow: `${p?.countryCode ?? "MY"} · STAMP CARD`,
-        title: p?.name ?? "Favorite Spot",
-        subtitle: `${visits.length} visits · ${p?.address ?? ""}`,
-        quote: visits[0]?.notes || "Every visit, postmarked.",
+        eyebrow: `${p?.countryCode ?? "MY"} · COP PORT`,
+        title: p?.name ?? "Port Kome",
+        subtitle: `${visits.length} singgah · ${p?.address ?? ""}`,
+        quote: visits[0]?.notes || "Tiap kali singgah, kome cop tarikh.",
         stickers: visits.flatMap((v) => v.saves).slice(0, 4),
       };
     }
@@ -49,23 +49,23 @@ export function ShareCardModal({
       const sub = moments.filter((m) => target.servedPeriod!.momentIds.includes(m.id));
       const saves = sub.flatMap((m) => m.saves);
       return {
-        eyebrow: `${target.servedPeriod.subtitle} · SERVED`,
-        title: `${target.servedPeriod.title} served.`,
-        subtitle: `${saves.length} bites saved · ${sub.length} moments`,
-        quote: "Your table, remembered.",
+        eyebrow: `${target.servedPeriod.subtitle} · DAH HIDANG`,
+        title: `${target.servedPeriod.title} dah hidang.`,
+        subtitle: `${saves.length} gambo · ${sub.length} lepak`,
+        quote: "Meja mike, semua teman ingatkan.",
         stickers: saves.slice(0, 4),
       };
     }
     const m = moments.find((x) => x.id === target.momentId) ?? moments[0];
     const friends = m?.companionIds.map((id) => companionMap.get(id)?.name).filter(Boolean).join(", ");
     return {
-      eyebrow: m ? `${formatFullDate(m.date)} · ${formatTime12h(m.time)}` : "PLATEDIARY",
-      title: m?.placeName ?? "PlateDiary.",
-      subtitle: friends ? `with ${friends}` : m?.placeAddress ?? "Everything worth a bite",
-      quote: m?.notes || "Everything worth a bite.",
+      eyebrow: m ? `${formatFullDate(m.date, lang)} · ${formatTime12h(m.time)}` : "MAKANPADIA.",
+      title: m?.placeName ?? "MakanPaDia.",
+      subtitle: friends ? `ngan ${friends}` : m?.placeAddress ?? "Semua sedap kome!",
+      quote: m?.notes || "Semua sedap kome, rugi tak simpan!",
       stickers: m?.saves.slice(0, 4) ?? [],
     };
-  }, [target, moments, placeMap, companionMap]);
+  }, [target, moments, placeMap, companionMap, lang]);
 
   useEffect(() => {
     let active = true;
@@ -82,58 +82,53 @@ export function ShareCardModal({
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
-      // Background
-      if (theme === "royal") {
+      if (theme === "indigo") {
         const g = ctx.createLinearGradient(0, 0, 0, H);
-        g.addColorStop(0, "#2D4BA6");
-        g.addColorStop(1, "#142254");
+        g.addColorStop(0, "#3D405B");
+        g.addColorStop(1, "#26283B");
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, W, H);
       } else if (theme === "receipt") {
-        ctx.fillStyle = "#FAF6EE";
+        ctx.fillStyle = "#FAF4E4";
         ctx.fillRect(0, 0, W, H);
-        ctx.strokeStyle = "#DED5C1";
+        ctx.strokeStyle = "#E07A5F";
         ctx.lineWidth = 4;
         ctx.setLineDash([14, 10]);
         ctx.strokeRect(48, 48, W - 96, H - 96);
         ctx.setLineDash([]);
       } else {
         const g = ctx.createLinearGradient(0, 0, W, H);
-        g.addColorStop(0, "#F5F3FF");
-        g.addColorStop(1, "#E5EBFA");
+        g.addColorStop(0, "#F4F1DE");
+        g.addColorStop(1, "#F2CC8F");
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, W, H);
-        ctx.fillStyle = "#FFFFFF";
+        ctx.fillStyle = "#FFFDF7";
         ctx.beginPath();
         ctx.roundRect(56, 72, W - 112, H - 144, 52);
         ctx.fill();
       }
 
-      const ink = theme === "royal" ? "#FFFFFF" : theme === "receipt" ? "#2E2620" : "#17203A";
-      const accent = theme === "royal" ? "#FFDFA3" : theme === "receipt" ? "#7A3E48" : "#2D4BA6";
-      const muted = theme === "royal" ? "rgba(255,255,255,0.75)" : "#66708A";
+      const ink = theme === "indigo" ? "#F4F1DE" : "#3D405B";
+      const accent = theme === "indigo" ? "#F2CC8F" : "#E07A5F";
+      const muted = theme === "indigo" ? "rgba(244,241,222,0.75)" : "#6D708A";
 
-      // Eyebrow
       ctx.fillStyle = accent;
       ctx.font = "800 22px system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(data.eyebrow.toUpperCase(), W / 2, aspect === "9:16" ? 210 : 165);
 
-      // Title
       ctx.fillStyle = ink;
-      ctx.font = "800 58px system-ui, sans-serif";
+      ctx.font = "800 56px system-ui, sans-serif";
       ctx.fillText(data.title.slice(0, 26), W / 2, aspect === "9:16" ? 290 : 240);
 
-      // Subtitle
       ctx.fillStyle = muted;
       ctx.font = "600 28px system-ui, sans-serif";
       ctx.fillText(data.subtitle.slice(0, 42), W / 2, aspect === "9:16" ? 345 : 292);
 
-      // Stickers collage tray
       const trayY = aspect === "9:16" ? 440 : 350;
       const trayH = aspect === "9:16" ? 720 : 480;
-      if (theme === "lavender") {
-        ctx.fillStyle = "#EFF1FA";
+      if (theme === "eggshell") {
+        ctx.fillStyle = "#F7EFD9";
         ctx.beginPath();
         ctx.roundRect(108, trayY, W - 216, trayH, 40);
         ctx.fill();
@@ -148,7 +143,7 @@ export function ShareCardModal({
         const rows = Math.ceil(count / cols);
         const cellW = (W - 260) / cols;
         const cellH = (trayH - 40) / rows;
-        const stickerSize = Math.min(cellW * 0.82, cellH * 0.78, 250);
+        const stickerSize = Math.min(cellW * 0.84, cellH * 0.8, 260);
 
         imgs.forEach((img, idx) => {
           if (!img) return;
@@ -162,7 +157,7 @@ export function ShareCardModal({
           ctx.drawImage(img, -stickerSize / 2, -stickerSize / 2, stickerSize, stickerSize);
           ctx.restore();
 
-          ctx.fillStyle = theme === "royal" ? "#FFFFFF" : "#3A4563";
+          ctx.fillStyle = theme === "indigo" ? "#F4F1DE" : "#3D405B";
           ctx.font = "italic 600 26px system-ui, sans-serif";
           ctx.fillText(
             data.stickers[idx].label.slice(0, 18),
@@ -172,18 +167,16 @@ export function ShareCardModal({
         });
       }
 
-      // Quote
       ctx.fillStyle = ink;
       ctx.font = "italic 600 32px system-ui, sans-serif";
       ctx.fillText(`"${data.quote.slice(0, 44)}"`, W / 2, trayY + trayH + 86);
 
-      // Footer Brand
       ctx.fillStyle = accent;
-      ctx.font = "800 34px system-ui, sans-serif";
-      ctx.fillText("PlateDiary.", W / 2, H - (aspect === "9:16" ? 165 : 132));
+      ctx.font = "800 36px system-ui, sans-serif";
+      ctx.fillText("MakanPaDia.", W / 2, H - (aspect === "9:16" ? 165 : 132));
       ctx.fillStyle = muted;
       ctx.font = "600 20px system-ui, sans-serif";
-      ctx.fillText("Everything worth a bite", W / 2, H - (aspect === "9:16" ? 130 : 98));
+      ctx.fillText("Semua sedap kome, rugi tak simpan!", W / 2, H - (aspect === "9:16" ? 130 : 98));
 
       setRendering(false);
     };
@@ -199,9 +192,9 @@ export function ShareCardModal({
     const url = canvas.toDataURL("image/png");
     const a = document.createElement("a");
     a.href = url;
-    a.download = `platediary-card-${theme}.png`;
+    a.download = `makanpadia-${theme}.png`;
     a.click();
-    showToast("Share card downloaded!");
+    showToast("Kad kongsi dah siap dimuat turun!");
   };
 
   return (
@@ -209,26 +202,26 @@ export function ShareCardModal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 bg-[#17203A]/55 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-[#3D405B]/60 backdrop-blur-sm flex items-center justify-center p-4"
     >
       <motion.div
         initial={{ scale: 0.94, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.94, opacity: 0 }}
-        className="w-full max-w-[396px] max-h-[92dvh] overflow-y-auto bg-white rounded-[28px] p-4 shadow-2xl space-y-3.5"
+        className="w-full max-w-[396px] max-h-[92dvh] overflow-y-auto bg-[#FFFDF7] rounded-[28px] p-4 shadow-2xl space-y-3.5"
       >
         <div className="flex items-center justify-between">
-          <h3 className="text-[17px] font-extrabold text-[#17203A]">{tr("shareCard")}</h3>
+          <h3 className="text-[17px] font-extrabold text-[#3D405B]">{tr("shareCard")}</h3>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[#F1F3FB] flex items-center justify-center text-[#66708A] cursor-pointer"
+            className="w-8 h-8 rounded-full bg-[#F4F1DE] flex items-center justify-center text-[#6D708A] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="rounded-2xl overflow-hidden bg-[#ECEFFD] flex items-center justify-center p-2">
+        <div className="rounded-2xl overflow-hidden bg-[#F7EFD9] flex items-center justify-center p-2">
           <canvas
             ref={canvasRef}
             className={cn(
@@ -239,22 +232,22 @@ export function ShareCardModal({
         </div>
 
         <div className="flex items-center justify-between gap-2">
-          <div className="flex gap-1 bg-[#F1F3FB] p-1 rounded-full">
-            {(["lavender", "receipt", "royal"] as CardTheme[]).map((th) => (
+          <div className="flex gap-1 bg-[#F4F1DE] p-1 rounded-full">
+            {(["eggshell", "receipt", "indigo"] as CardTheme[]).map((th) => (
               <button
                 key={th}
                 type="button"
                 onClick={() => setTheme(th)}
                 className={cn(
                   "px-3 py-1 rounded-full text-[11px] font-bold capitalize cursor-pointer",
-                  theme === th ? "bg-white text-[#2D4BA6] shadow-sm" : "text-[#66708A]"
+                  theme === th ? "bg-[#E07A5F] text-white shadow-sm" : "text-[#6D708A]"
                 )}
               >
-                {th}
+                {th === "eggshell" ? "Cream" : th === "receipt" ? "Resit" : "Indigo"}
               </button>
             ))}
           </div>
-          <div className="flex gap-1 bg-[#F1F3FB] p-1 rounded-full">
+          <div className="flex gap-1 bg-[#F4F1DE] p-1 rounded-full">
             {(["4:5", "9:16"] as Aspect[]).map((asp) => (
               <button
                 key={asp}
@@ -262,7 +255,7 @@ export function ShareCardModal({
                 onClick={() => setAspect(asp)}
                 className={cn(
                   "px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer",
-                  aspect === asp ? "bg-white text-[#2D4BA6] shadow-sm" : "text-[#66708A]"
+                  aspect === asp ? "bg-[#3D405B] text-white shadow-sm" : "text-[#6D708A]"
                 )}
               >
                 {asp}
@@ -274,7 +267,7 @@ export function ShareCardModal({
         <button
           type="button"
           onClick={handleDownload}
-          className="w-full py-3 rounded-full bg-[#2D4BA6] text-white text-[13.5px] font-bold flex items-center justify-center gap-2 shadow-md cursor-pointer"
+          className="w-full py-3 rounded-full bg-[#E07A5F] text-white text-[13.5px] font-extrabold flex items-center justify-center gap-2 shadow-md cursor-pointer"
         >
           <Download className="w-4 h-4" />
           {tr("downloadPng")}

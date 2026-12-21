@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Download, RefreshCw, Trash2, Upload, X } from "lucide-react";
+import { ChevronDown, Download, KeyRound, RefreshCw, Trash2, Upload, X } from "lucide-react";
 import { useDiary } from "@/context/DiaryContext";
+import type { Language } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export function SettingsModal({ onClose }: { onClose: () => void }) {
@@ -18,6 +19,8 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
     importBackup,
     showToast,
   } = useDiary();
+  const [showApiKey, setShowApiKey] = useState(Boolean(settings.removeBgApiKey));
+  const [apiDraft, setApiDraft] = useState(settings.removeBgApiKey ?? "");
 
   const handleExport = async () => {
     const json = await exportBackup();
@@ -25,10 +28,10 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `platediary-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `makanpadia-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast("Backup exported");
+    showToast("Sandaran JSON siap dimuat turun!");
   };
 
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -38,73 +41,73 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
       await importBackup(await file.text());
       onClose();
     } catch {
-      showToast("Invalid JSON file");
+      showToast("Fail JSON tak sah yob");
     }
   };
+
+  const langs: Array<{ id: Language; label: string }> = [
+    { id: "prk", label: "Perak" },
+    { id: "ms", label: "BM" },
+    { id: "en", label: "EN" },
+  ];
 
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 bg-[#17203A]/45 backdrop-blur-[2px] flex items-end justify-center p-3"
+      className="fixed inset-0 z-50 bg-[#3D405B]/50 backdrop-blur-[2px] flex items-end justify-center p-3"
     >
       <motion.div
         initial={{ y: 50, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 50, opacity: 0 }}
-        className="w-full max-w-[404px] bg-white rounded-[28px] p-5 shadow-2xl space-y-4"
+        className="w-full max-w-[404px] max-h-[88dvh] overflow-y-auto bg-[#FFFDF7] rounded-[28px] p-5 shadow-2xl space-y-4"
       >
         <div className="flex items-center justify-between">
-          <h3 className="text-[19px] font-extrabold text-[#17203A]">{tr("settingsTitle")}</h3>
+          <h3 className="text-[19px] font-extrabold text-[#3D405B]">{tr("settingsTitle")}</h3>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[#F1F3FB] flex items-center justify-center text-[#66708A] cursor-pointer"
+            className="w-8 h-8 rounded-full bg-[#F4F1DE] flex items-center justify-center text-[#6D708A] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Language switch EN / BM */}
-        <div className="flex items-center justify-between">
-          <span className="text-[13.5px] font-bold text-[#17203A]">{tr("language")}</span>
-          <div className="bg-[#EFF1FA] rounded-full p-1 flex gap-1">
-            <button
-              type="button"
-              id="btn-lang-en"
-              onClick={() => updateSettings({ language: "en" })}
-              className={cn(
-                "px-3 py-1 rounded-full text-[11.5px] font-bold cursor-pointer",
-                settings.language === "en" ? "bg-[#2D4BA6] text-white" : "text-[#525E7A]"
-              )}
-            >
-              English
-            </button>
-            <button
-              type="button"
-              id="btn-lang-ms"
-              onClick={() => updateSettings({ language: "ms" })}
-              className={cn(
-                "px-3 py-1 rounded-full text-[11.5px] font-bold cursor-pointer",
-                settings.language === "ms" ? "bg-[#2D4BA6] text-white" : "text-[#525E7A]"
-              )}
-            >
-              BM
-            </button>
+        {/* 3-Way Language Switcher: Perak | BM | EN */}
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[13.5px] font-bold text-[#3D405B]">{tr("language")}</span>
+          <div className="bg-[#F4F1DE] rounded-full p-1 flex gap-1">
+            {langs.map((l) => (
+              <button
+                key={l.id}
+                type="button"
+                id={`btn-lang-${l.id}`}
+                onClick={() => updateSettings({ language: l.id })}
+                className={cn(
+                  "px-3 py-1 rounded-full text-[11.5px] font-extrabold cursor-pointer transition-colors",
+                  settings.language === l.id
+                    ? "bg-[#E07A5F] text-white"
+                    : "text-[#575A76]"
+                )}
+              >
+                {l.label}
+              </button>
+            ))}
           </div>
         </div>
 
         {/* Timeline style */}
         <div className="flex items-center justify-between">
-          <span className="text-[13.5px] font-bold text-[#17203A]">{tr("viewMode")}</span>
-          <div className="bg-[#EFF1FA] rounded-full p-1 flex gap-1">
+          <span className="text-[13.5px] font-bold text-[#3D405B]">{tr("viewMode")}</span>
+          <div className="bg-[#F4F1DE] rounded-full p-1 flex gap-1">
             <button
               type="button"
               onClick={() => updateSettings({ viewMode: "cozy" })}
               className={cn(
                 "px-3 py-1 rounded-full text-[11.5px] font-bold cursor-pointer",
-                settings.viewMode === "cozy" ? "bg-[#2D4BA6] text-white" : "text-[#525E7A]"
+                settings.viewMode === "cozy" ? "bg-[#E07A5F] text-white" : "text-[#575A76]"
               )}
             >
               {tr("cozy")}
@@ -114,7 +117,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
               onClick={() => updateSettings({ viewMode: "compact" })}
               className={cn(
                 "px-3 py-1 rounded-full text-[11.5px] font-bold cursor-pointer",
-                settings.viewMode === "compact" ? "bg-[#2D4BA6] text-white" : "text-[#525E7A]"
+                settings.viewMode === "compact" ? "bg-[#E07A5F] text-white" : "text-[#575A76]"
               )}
             >
               {tr("compact")}
@@ -122,42 +125,56 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           </div>
         </div>
 
-        {/* Default cutout mode */}
-        <div className="flex items-center justify-between">
-          <span className="text-[13.5px] font-bold text-[#17203A]">{tr("defaultCutout")}</span>
-          <div className="bg-[#EFF1FA] rounded-full p-1 flex gap-1">
-            <button
-              type="button"
-              onClick={() => updateSettings({ fastCutoutDefault: false })}
-              className={cn(
-                "px-3 py-1 rounded-full text-[11.5px] font-bold cursor-pointer",
-                !settings.fastCutoutDefault ? "bg-[#2D4BA6] text-white" : "text-[#525E7A]"
-              )}
-            >
-              AI
-            </button>
-            <button
-              type="button"
-              onClick={() => updateSettings({ fastCutoutDefault: true })}
-              className={cn(
-                "px-3 py-1 rounded-full text-[11.5px] font-bold cursor-pointer",
-                settings.fastCutoutDefault ? "bg-[#2D4BA6] text-white" : "text-[#525E7A]"
-              )}
-            >
-              Fast
-            </button>
-          </div>
+        {/* Optional remove.bg API Key */}
+        <div className="rounded-2xl bg-[#FAF4E4] border border-[#E6D8B8] p-3 space-y-2">
+          <button
+            type="button"
+            onClick={() => setShowApiKey((v) => !v)}
+            className="w-full flex items-center justify-between text-[12px] font-extrabold text-[#3D405B] cursor-pointer"
+          >
+            <span className="flex items-center gap-1.5">
+              <KeyRound className="w-3.5 h-3.5 text-[#E07A5F]" />
+              remove.bg API Key (Pilihan)
+            </span>
+            <ChevronDown className={cn("w-4 h-4 transition-transform", showApiKey && "rotate-180")} />
+          </button>
+          {showApiKey && (
+            <div className="space-y-2 pt-1">
+              <p className="text-[10.5px] text-[#6D708A]">
+                Kosongkan kalau nak guna AI percuma dalam browser (IS-Net). Masuk key remove.bg kalau nak kualiti awan.
+              </p>
+              <div className="flex gap-1.5">
+                <input
+                  type="password"
+                  value={apiDraft}
+                  onChange={(e) => setApiDraft(e.target.value)}
+                  placeholder="API Key remove.bg..."
+                  className="flex-1 px-3 py-1.5 rounded-xl bg-[#FFFDF7] text-[12px] outline-none border border-[#E6DFC5]"
+                />
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await updateSettings({ removeBgApiKey: apiDraft.trim() });
+                    showToast(apiDraft.trim() ? "Key remove.bg disimpan!" : "Guna AI percuma balik.");
+                  }}
+                  className="px-3 rounded-xl bg-[#81B29A] text-white text-[11px] font-bold cursor-pointer"
+                >
+                  {tr("saveBtn")}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
-        <hr className="border-[#EEF0F8]" />
+        <hr className="border-[#ECE6CE]" />
 
         <div className="space-y-2">
           <button
             type="button"
             onClick={handleExport}
-            className="w-full py-2.5 rounded-2xl bg-[#F4F5FC] text-[#17203A] text-[13px] font-bold flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full py-2.5 rounded-2xl bg-[#F4F1DE] text-[#3D405B] text-[13px] font-bold flex items-center justify-center gap-2 cursor-pointer"
           >
-            <Download className="w-4 h-4 text-[#2D4BA6]" />
+            <Download className="w-4 h-4 text-[#E07A5F]" />
             {tr("exportBackup")}
           </button>
 
@@ -165,9 +182,9 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="w-full py-2.5 rounded-2xl bg-[#F4F5FC] text-[#17203A] text-[13px] font-bold flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full py-2.5 rounded-2xl bg-[#F4F1DE] text-[#3D405B] text-[13px] font-bold flex items-center justify-center gap-2 cursor-pointer"
           >
-            <Upload className="w-4 h-4 text-[#2D4BA6]" />
+            <Upload className="w-4 h-4 text-[#81B29A]" />
             {tr("importBackup")}
           </button>
 
@@ -177,7 +194,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
               await restoreDemoData();
               onClose();
             }}
-            className="w-full py-2.5 rounded-2xl bg-[#E8EEFC] text-[#2D4BA6] text-[13px] font-bold flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full py-2.5 rounded-2xl bg-[#FDECE6] text-[#E07A5F] text-[13px] font-bold flex items-center justify-center gap-2 cursor-pointer"
           >
             <RefreshCw className="w-4 h-4" />
             {tr("restoreDemo")}
@@ -189,15 +206,15 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
               await clearAllData();
               onClose();
             }}
-            className="w-full py-2.5 rounded-2xl bg-[#FBECEF] text-[#9E2A44] text-[13px] font-bold flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full py-2.5 rounded-2xl bg-[#3D405B]/10 text-[#3D405B] text-[13px] font-bold flex items-center justify-center gap-2 cursor-pointer"
           >
             <Trash2 className="w-4 h-4" />
             {tr("clearDemo")}
           </button>
         </div>
 
-        <p className="text-[10.5px] text-[#8A94AF] text-center">
-          PlateDiary v1 · Local-first PWA (IndexedDB)
+        <p className="text-[10.5px] text-[#7F8199] text-center">
+          MakanPaDia. v2 · Simpan lokal dalam IndexedDB
         </p>
       </motion.div>
     </motion.div>

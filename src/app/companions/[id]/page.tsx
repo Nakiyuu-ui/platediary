@@ -93,8 +93,8 @@ export default function CompanionDetailPage() {
   if (!companion) {
     return (
       <div className="p-6 pt-16 text-center space-y-3">
-        <p className="text-[16px] font-bold text-[#17203A]">Companion not found</p>
-        <Link href="/?tab=companions" className="inline-block px-4 py-2 rounded-full bg-[#2D4BA6] text-white text-[13px] font-bold">
+        <p className="text-[16px] font-bold text-[#3D405B]">Companion not found</p>
+        <Link href="/?tab=companions" className="inline-block px-4 py-2 rounded-full bg-[#E07A5F] text-white text-[13px] font-bold">
           Back to Companions
         </Link>
       </div>
@@ -142,7 +142,7 @@ export default function CompanionDetailPage() {
           type="button"
           onClick={() => router.back()}
           aria-label="Back"
-          className="pd-icon-btn w-10 h-10 flex items-center justify-center text-[#17203A] cursor-pointer"
+          className="pd-icon-btn w-10 h-10 flex items-center justify-center text-[#3D405B] cursor-pointer"
         >
           <ChevronLeft className="w-5 h-5" />
         </button>
@@ -151,7 +151,7 @@ export default function CompanionDetailPage() {
           <button
             type="button"
             onClick={() => openCapture({ companionIds: [companion.id] })}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#2D4BA6] text-white text-[12px] font-bold shadow-[0_6px_16px_-4px_rgba(45,75,166,0.45)] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#E07A5F] text-white text-[12px] font-bold shadow-[0_6px_16px_-4px_rgba(61,64,91,0.45)] cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" strokeWidth={2.6} />
             {tr("saveNewMoment")}
@@ -160,7 +160,7 @@ export default function CompanionDetailPage() {
             type="button"
             onClick={handleOpenEdit}
             aria-label="Edit companion"
-            className="pd-icon-btn w-10 h-10 flex items-center justify-center text-[#17203A] cursor-pointer"
+            className="pd-icon-btn w-10 h-10 flex items-center justify-center text-[#3D405B] cursor-pointer"
           >
             <Pencil className="w-4 h-4" />
           </button>
@@ -170,7 +170,7 @@ export default function CompanionDetailPage() {
       {/* Hero with orbiting food stickers */}
       <section className="text-center pt-1">
         <div className="relative h-[220px] flex items-center justify-center">
-          <div className="absolute w-[184px] h-[184px] rounded-full border border-dashed border-[#2D4BA6]/18" />
+          <div className="absolute w-[184px] h-[184px] rounded-full border border-dashed border-[#E07A5F]/18" />
           {heroStickers.map((s, idx) => (
             <motion.div
               key={s.id}
@@ -196,21 +196,21 @@ export default function CompanionDetailPage() {
               type="button"
               onClick={() => fileRef.current?.click()}
               aria-label="Upload companion avatar"
-              className="absolute bottom-1 right-1 w-8 h-8 rounded-full bg-[#2D4BA6] text-white flex items-center justify-center border-2 border-white shadow-md cursor-pointer"
+              className="absolute bottom-1 right-1 w-8 h-8 rounded-full bg-[#E07A5F] text-white flex items-center justify-center border-2 border-white shadow-md cursor-pointer"
             >
               <Camera className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
 
-        <p className="text-[10.5px] font-extrabold tracking-[0.12em] text-[#2D4BA6] uppercase">
+        <p className="text-[10.5px] font-extrabold tracking-[0.12em] text-[#E07A5F] uppercase">
           {sharedMoments.length} {tr("timesTogether").toUpperCase()} ·{" "}
           {tr("since", { date: formatMonthShort(companion.sinceDate) })}
         </p>
-        <h1 className="text-[28px] font-extrabold tracking-[-0.03em] text-[#17203A] mt-0.5 leading-tight">
+        <h1 className="text-[28px] font-extrabold tracking-[-0.03em] text-[#3D405B] mt-0.5 leading-tight">
           {companion.name}
         </h1>
-        <p className="font-hand text-[22px] text-[#525E7A] leading-tight mt-0.5">
+        <p className="font-hand text-[22px] text-[#575A76] leading-tight mt-0.5">
           &ldquo;{companion.quote}&rdquo;
         </p>
       </section>
@@ -218,26 +218,26 @@ export default function CompanionDetailPage() {
       {/* 3-Column Stats Cards */}
       <section className="grid grid-cols-3 gap-2.5">
         <div className="pd-card-sm p-3.5 text-center">
-          <div className="text-[22px] font-extrabold text-[#17203A] leading-none">
+          <div className="text-[22px] font-extrabold text-[#3D405B] leading-none">
             {sharedMoments.length}
           </div>
-          <div className="text-[10.5px] font-semibold text-[#66708A] mt-1">
+          <div className="text-[10.5px] font-semibold text-[#6D708A] mt-1">
             {tr("timesTogether")}
           </div>
         </div>
         <div className="pd-card-sm p-3.5 text-center">
-          <div className="text-[22px] font-extrabold text-[#17203A] leading-none">
+          <div className="text-[22px] font-extrabold text-[#3D405B] leading-none">
             {uniquePlaces.size}
           </div>
-          <div className="text-[10.5px] font-semibold text-[#66708A] mt-1">
+          <div className="text-[10.5px] font-semibold text-[#6D708A] mt-1">
             {tr("places")}
           </div>
         </div>
         <div className="pd-card-sm p-3.5 text-center">
-          <div className="text-[22px] font-extrabold text-[#2D4BA6] leading-none">
+          <div className="text-[22px] font-extrabold text-[#E07A5F] leading-none">
             {totalSaves}
           </div>
-          <div className="text-[10.5px] font-semibold text-[#66708A] mt-1 capitalize">
+          <div className="text-[10.5px] font-semibold text-[#6D708A] mt-1 capitalize">
             {tr("saves")}
           </div>
         </div>
@@ -246,15 +246,15 @@ export default function CompanionDetailPage() {
       {/* WHERE IT STARTED */}
       {firstMoment && (
         <section className="pd-card p-4">
-          <p className="text-[10px] font-extrabold tracking-[0.12em] text-[#2D4BA6] uppercase">
+          <p className="text-[10px] font-extrabold tracking-[0.12em] text-[#E07A5F] uppercase">
             {tr("whereItStarted")}
           </p>
           <div className="flex items-center justify-between gap-2 mt-1.5">
             <div className="min-w-0">
-              <h2 className="text-[16px] font-extrabold text-[#17203A] truncate">
+              <h2 className="text-[16px] font-extrabold text-[#3D405B] truncate">
                 {firstMoment.placeName}
               </h2>
-              <p className="text-[11.5px] text-[#66708A]">
+              <p className="text-[11.5px] text-[#6D708A]">
                 {formatFullDate(firstMoment.date, lang)} ·{" "}
                 {formatMonthsAgo(firstMoment.date, "2026-12-20", lang)}
               </p>
@@ -276,7 +276,7 @@ export default function CompanionDetailPage() {
       {/* YOUR USUAL TOGETHER */}
       {(companion.usualImageUrl || topPlace) && (
         <section className="pd-card p-4 flex items-center gap-3.5">
-          <div className="w-[78px] h-[78px] rounded-2xl overflow-hidden bg-[#EFF1FA] shrink-0 shadow-sm flex items-center justify-center">
+          <div className="w-[78px] h-[78px] rounded-2xl overflow-hidden bg-[#F7EFD9] shrink-0 shadow-sm flex items-center justify-center">
             {companion.usualImageUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -289,14 +289,14 @@ export default function CompanionDetailPage() {
             ) : null}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-extrabold tracking-[0.12em] text-[#2D4BA6] uppercase">
+            <p className="text-[10px] font-extrabold tracking-[0.12em] text-[#E07A5F] uppercase">
               {tr("yourUsualTogether")}
             </p>
-            <h3 className="text-[16px] font-extrabold text-[#17203A] mt-0.5 truncate">
+            <h3 className="text-[16px] font-extrabold text-[#3D405B] mt-0.5 truncate">
               {companion.usualTitle ?? topPlace?.name}
             </h3>
             {topPlace && (
-              <p className="text-[11.5px] text-[#66708A] mt-0.5">
+              <p className="text-[11.5px] text-[#6D708A] mt-0.5">
                 {topPlace.name} · {topPlace.count}× together · {formatShortDate(topPlace.lastDate, lang)}
               </p>
             )}
@@ -307,24 +307,24 @@ export default function CompanionDetailPage() {
       {/* Shared moments list */}
       {sharedMoments.length > 0 && (
         <section className="space-y-2.5 pt-1">
-          <p className="text-[10.5px] font-extrabold tracking-[0.12em] text-[#66708A] uppercase px-1">
+          <p className="text-[10.5px] font-extrabold tracking-[0.12em] text-[#6D708A] uppercase px-1">
             {tr("sharedMoments")}
           </p>
-          <div className="pd-card divide-y divide-[#EEF0F8] overflow-hidden">
+          <div className="pd-card divide-y divide-[#ECE6CE] overflow-hidden">
             {sharedMoments.map((m) => (
               <button
                 key={m.id}
                 type="button"
                 onClick={() => openMomentDetail(m.id)}
-                className="w-full p-3.5 flex items-center justify-between gap-2 text-left hover:bg-[#FAFBFD] cursor-pointer"
+                className="w-full p-3.5 flex items-center justify-between gap-2 text-left hover:bg-[#FCF8EC] cursor-pointer"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <PlaceBadge initials={m.placeInitials} color={m.placeColor} size={28} />
                   <div className="min-w-0">
-                    <p className="text-[13.5px] font-extrabold text-[#17203A] truncate">
+                    <p className="text-[13.5px] font-extrabold text-[#3D405B] truncate">
                       {m.placeName}
                     </p>
-                    <p className="text-[11px] text-[#66708A]">
+                    <p className="text-[11px] text-[#6D708A]">
                       {formatShortDate(m.date, lang)} · {formatTime12h(m.time)}
                     </p>
                   </div>
@@ -333,7 +333,7 @@ export default function CompanionDetailPage() {
                   {m.saves.slice(0, 3).map((s) => (
                     <StickerImg key={s.id} src={s.imageUrl} alt={s.label} size={42} />
                   ))}
-                  <ChevronRight className="w-4 h-4 text-[#9AA4BE] ml-3" />
+                  <ChevronRight className="w-4 h-4 text-[#9193A8] ml-3" />
                 </div>
               </button>
             ))}
@@ -348,23 +348,23 @@ export default function CompanionDetailPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-[#17203A]/40 backdrop-blur-[2px] flex items-end justify-center p-4"
+            className="fixed inset-0 z-50 bg-[#3D405B]/40 backdrop-blur-[2px] flex items-end justify-center p-4"
           >
             <motion.form
               initial={{ y: 40, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 40, opacity: 0 }}
               onSubmit={handleSaveEdit}
-              className="w-full max-w-[398px] bg-white rounded-[26px] p-5 shadow-2xl space-y-4"
+              className="w-full max-w-[398px] bg-[#FFFDF7] rounded-[26px] p-5 shadow-2xl space-y-4"
             >
               <div className="flex items-center justify-between">
-                <h3 className="text-[17px] font-extrabold text-[#17203A]">
+                <h3 className="text-[17px] font-extrabold text-[#3D405B]">
                   {tr("edit")} {companion.name}
                 </h3>
                 <button
                   type="button"
                   onClick={() => setEditOpen(false)}
-                  className="w-8 h-8 rounded-full bg-[#F1F3FB] flex items-center justify-center text-[#66708A] cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-[#F4EFDC] flex items-center justify-center text-[#6D708A] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -373,17 +373,17 @@ export default function CompanionDetailPage() {
                 type="text"
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-2xl bg-[#F4F5FC] text-[14px] font-semibold outline-none focus:ring-2 focus:ring-[#2D4BA6]/30"
+                className="w-full px-4 py-2.5 rounded-2xl bg-[#F4F1DE] text-[14px] font-semibold outline-none focus:ring-2 focus:ring-[#E07A5F]/30"
               />
               <input
                 type="text"
                 value={editQuote}
                 onChange={(e) => setEditQuote(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-2xl bg-[#F4F5FC] text-[14px] outline-none focus:ring-2 focus:ring-[#2D4BA6]/30"
+                className="w-full px-4 py-2.5 rounded-2xl bg-[#F4F1DE] text-[14px] outline-none focus:ring-2 focus:ring-[#E07A5F]/30"
               />
               <button
                 type="submit"
-                className="w-full py-3 rounded-full bg-[#2D4BA6] text-white text-[14px] font-bold shadow-md cursor-pointer"
+                className="w-full py-3 rounded-full bg-[#E07A5F] text-white text-[14px] font-bold shadow-md cursor-pointer"
               >
                 {tr("saveBtn")}
               </button>

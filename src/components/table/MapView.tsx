@@ -8,7 +8,7 @@ const DynamicMap = dynamic(
     ssr: false,
     loading: () => (
       <div className="px-4">
-        <div className="h-[440px] rounded-[24px] bg-[#E8ECF8] animate-pulse flex items-center justify-center text-[13px] font-semibold text-[#66708A]">
+        <div className="h-[440px] rounded-[24px] bg-[#EAE4CE] animate-pulse flex items-center justify-center text-[13px] font-semibold text-[#6D708A]">
           Loading map...
         </div>
       </div>

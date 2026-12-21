@@ -1,11 +1,11 @@
 {
-  "name": "PlateDiary — Everything worth a bite",
-  "short_name": "PlateDiary",
-  "description": "Turn every food photo into a cozy memory diary organized by moments, places, and people.",
+  "name": "MakanPaDia. — Semua sedap kome, rugi tak simpan!",
+  "short_name": "MakanPaDia.",
+  "description": "Tuko tiap gambo makan kome jadi buku memori pelekat yang kemas & comel.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F5F3FF",
-  "theme_color": "#2D4BA6",
+  "background_color": "#f4f1de",
+  "theme_color": "#e07a5f",
   "orientation": "portrait",
   "icons": [
     {

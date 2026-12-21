@@ -84,13 +84,13 @@ export function CompanionsView() {
     <div className="px-4 space-y-4 pb-6">
       {/* Stats + Add button */}
       <div className="flex items-center justify-between">
-        <p className="text-[10.5px] font-extrabold tracking-[0.1em] text-[#66708A] uppercase">
+        <p className="text-[10.5px] font-extrabold tracking-[0.1em] text-[#6D708A] uppercase">
           {tr("companionsCount", { c: companions.length, t: sharedTablesCount })}
         </p>
         <button
           type="button"
           onClick={() => setAddOpen(true)}
-          className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white text-[#2D4BA6] text-[11.5px] font-bold shadow-sm hover:bg-[#E8EEFC] cursor-pointer"
+          className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#FFFDF7] text-[#E07A5F] text-[11.5px] font-bold shadow-sm hover:bg-[#FDECE6] cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" strokeWidth={2.5} />
           {tr("addCompanion")}
@@ -102,8 +102,8 @@ export function CompanionsView() {
         <section className="pd-card p-4 relative overflow-hidden">
           <div className="relative h-[288px] flex items-center justify-center">
             {/* Soft concentric dashed orbit rings */}
-            <div className="absolute w-[228px] h-[228px] rounded-full border border-dashed border-[#2D4BA6]/18" />
-            <div className="absolute w-[144px] h-[144px] rounded-full bg-gradient-to-br from-[#F1F2FC] to-[#E5E9FA] shadow-inner flex items-center justify-center">
+            <div className="absolute w-[228px] h-[228px] rounded-full border border-dashed border-[#E07A5F]/18" />
+            <div className="absolute w-[144px] h-[144px] rounded-full bg-gradient-to-br from-[#FAF3E1] to-[#F2CC8F] shadow-inner flex items-center justify-center">
               {centerCollage.length > 0 && (
                 <div className="relative w-28 h-28">
                   {centerCollage.map((s, i) => {
@@ -160,7 +160,7 @@ export function CompanionsView() {
                         ring
                         className="transition-transform group-hover:scale-105"
                       />
-                      <span className="mt-1 px-2 py-0.5 rounded-full bg-white/95 shadow-sm text-[10px] font-bold text-[#17203A] whitespace-nowrap">
+                      <span className="mt-1 px-2 py-0.5 rounded-full bg-[#FFFDF7]/95 shadow-sm text-[10px] font-bold text-[#3D405B] whitespace-nowrap">
                         {node.companion.name.split(" ")[0]}
                       </span>
                     </Link>
@@ -173,7 +173,7 @@ export function CompanionsView() {
       )}
 
       {/* Sort tabs */}
-      <div className="bg-[#E8EAF6] rounded-full p-1 inline-flex items-center gap-1">
+      <div className="bg-[#EAE4CE] rounded-full p-1 inline-flex items-center gap-1">
         {(
           [
             ["most", tr("mostShared")],
@@ -188,8 +188,8 @@ export function CompanionsView() {
             className={cn(
               "px-3.5 py-1.5 rounded-full text-[11.5px] font-bold transition-all cursor-pointer",
               sortMode === mode
-                ? "bg-white text-[#2D4BA6] shadow-sm"
-                : "text-[#66708A] hover:text-[#17203A]"
+                ? "bg-[#FFFDF7] text-[#E07A5F] shadow-sm"
+                : "text-[#6D708A] hover:text-[#3D405B]"
             )}
           >
             {label}
@@ -203,18 +203,18 @@ export function CompanionsView() {
           <Link
             key={companion.id}
             href={`/companions/${companion.id}`}
-            className="pd-card p-3.5 flex items-center justify-between gap-3 hover:shadow-[0_12px_30px_-10px_rgba(45,75,166,0.22)] transition-shadow"
+            className="pd-card p-3.5 flex items-center justify-between gap-3 hover:shadow-[0_12px_30px_-10px_rgba(61,64,91,0.22)] transition-shadow"
           >
             <div className="flex items-center gap-3 min-w-0 flex-1">
               <AvatarCircle companion={companion} size={48} ring />
               <div className="min-w-0">
-                <h3 className="text-[15px] font-extrabold text-[#17203A] truncate">
+                <h3 className="text-[15px] font-extrabold text-[#3D405B] truncate">
                   {companion.name}
                 </h3>
-                <p className="font-hand text-[17px] text-[#525E7A] leading-tight truncate">
+                <p className="font-hand text-[17px] text-[#575A76] leading-tight truncate">
                   &ldquo;{companion.quote}&rdquo;
                 </p>
-                <p className="text-[10.5px] font-semibold text-[#8A94AF] mt-0.5 truncate">
+                <p className="text-[10.5px] font-semibold text-[#7F8199] mt-0.5 truncate">
                   {tr("times", { count: times })} ·{" "}
                   {tr("last", { when: formatRelativeLabel(lastDate, "2026-12-20", lang).toLowerCase() })}
                 </p>
@@ -245,23 +245,23 @@ export function CompanionsView() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-[#17203A]/40 backdrop-blur-[2px] flex items-end justify-center p-4"
+            className="fixed inset-0 z-50 bg-[#3D405B]/40 backdrop-blur-[2px] flex items-end justify-center p-4"
           >
             <motion.form
               initial={{ y: 40, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 40, opacity: 0 }}
               onSubmit={handleAdd}
-              className="w-full max-w-[398px] bg-white rounded-[26px] p-5 shadow-2xl space-y-4"
+              className="w-full max-w-[398px] bg-[#FFFDF7] rounded-[26px] p-5 shadow-2xl space-y-4"
             >
               <div className="flex items-center justify-between">
-                <h3 className="text-[17px] font-extrabold text-[#17203A]">
+                <h3 className="text-[17px] font-extrabold text-[#3D405B]">
                   {tr("addCompanion")} {tr("tabCompanions")}
                 </h3>
                 <button
                   type="button"
                   onClick={() => setAddOpen(false)}
-                  className="w-8 h-8 rounded-full bg-[#F1F3FB] flex items-center justify-center text-[#66708A] cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-[#F4EFDC] flex items-center justify-center text-[#6D708A] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -274,14 +274,14 @@ export function CompanionsView() {
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="Name (e.g. Amira)"
-                  className="w-full px-4 py-2.5 rounded-2xl bg-[#F4F5FC] text-[14px] font-medium outline-none focus:ring-2 focus:ring-[#2D4BA6]/30"
+                  className="w-full px-4 py-2.5 rounded-2xl bg-[#F4F1DE] text-[14px] font-medium outline-none focus:ring-2 focus:ring-[#E07A5F]/30"
                 />
                 <input
                   type="text"
                   value={newQuote}
                   onChange={(e) => setNewQuote(e.target.value)}
                   placeholder='Catchphrase (e.g. "Kopi satu lagi?")'
-                  className="w-full px-4 py-2.5 rounded-2xl bg-[#F4F5FC] text-[14px] outline-none focus:ring-2 focus:ring-[#2D4BA6]/30"
+                  className="w-full px-4 py-2.5 rounded-2xl bg-[#F4F1DE] text-[14px] outline-none focus:ring-2 focus:ring-[#E07A5F]/30"
                 />
                 <div className="flex items-center gap-2">
                   {BADGE_COLORS.map((hex) => (
@@ -292,7 +292,7 @@ export function CompanionsView() {
                       style={{ backgroundColor: hex }}
                       className={cn(
                         "w-7 h-7 rounded-full cursor-pointer transition-transform",
-                        newColor === hex && "ring-2 ring-offset-2 ring-[#2D4BA6] scale-110"
+                        newColor === hex && "ring-2 ring-offset-2 ring-[#E07A5F] scale-110"
                       )}
                     />
                   ))}
@@ -301,7 +301,7 @@ export function CompanionsView() {
 
               <button
                 type="submit"
-                className="w-full py-3 rounded-full bg-[#2D4BA6] text-white text-[14px] font-bold shadow-md cursor-pointer"
+                className="w-full py-3 rounded-full bg-[#E07A5F] text-white text-[14px] font-bold shadow-md cursor-pointer"
               >
                 {tr("saveBtn")}
               </button>

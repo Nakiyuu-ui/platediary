@@ -60,7 +60,7 @@ function TableHomeInner() {
 
 export default function HomePage() {
   return (
-    <Suspense fallback={<div className="p-6 text-center text-[13px] text-[#66708A]">Loading Table...</div>}>
+    <Suspense fallback={<div className="p-6 text-center text-[13px] text-[#6D708A]">Loading Table...</div>}>
       <TableHomeInner />
     </Suspense>
   );

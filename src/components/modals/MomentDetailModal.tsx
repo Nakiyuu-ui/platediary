@@ -38,13 +38,13 @@ export function MomentDetailModal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 bg-[#17203A]/45 backdrop-blur-[2px] flex items-end justify-center p-3"
+      className="fixed inset-0 z-50 bg-[#3D405B]/45 backdrop-blur-[2px] flex items-end justify-center p-3"
     >
       <motion.div
         initial={{ y: 50, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 50, opacity: 0 }}
-        className="w-full max-w-[408px] max-h-[88dvh] overflow-y-auto bg-white rounded-[28px] p-5 shadow-2xl space-y-4"
+        className="w-full max-w-[408px] max-h-[88dvh] overflow-y-auto bg-[#FFFDF7] rounded-[28px] p-5 shadow-2xl space-y-4"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -53,11 +53,11 @@ export function MomentDetailModal({
               <Link
                 href={`/stamps/${moment.placeId}`}
                 onClick={onClose}
-                className="text-[17px] font-extrabold text-[#17203A] hover:text-[#2D4BA6] truncate block"
+                className="text-[17px] font-extrabold text-[#3D405B] hover:text-[#E07A5F] truncate block"
               >
                 {moment.placeName}
               </Link>
-              <p className="text-[11.5px] text-[#66708A]">
+              <p className="text-[11.5px] text-[#6D708A]">
                 {formatFullDate(moment.date, lang)} · {formatTime12h(moment.time)}
               </p>
             </div>
@@ -66,14 +66,14 @@ export function MomentDetailModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[#F1F3FB] flex items-center justify-center text-[#66708A] cursor-pointer shrink-0"
+            className="w-8 h-8 rounded-full bg-[#F4EFDC] flex items-center justify-center text-[#6D708A] cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <p className="text-[12px] text-[#66708A] flex items-center gap-1">
-          <MapPin className="w-3.5 h-3.5 text-[#2D4BA6] shrink-0" />
+        <p className="text-[12px] text-[#6D708A] flex items-center gap-1">
+          <MapPin className="w-3.5 h-3.5 text-[#E07A5F] shrink-0" />
           <span>{moment.placeAddress}</span>
         </p>
 
@@ -87,10 +87,10 @@ export function MomentDetailModal({
               className="flex flex-col items-center gap-1 cursor-pointer"
             >
               <StickerImg src={s.imageUrl} alt={s.label} size={112} rotate={idx % 2 === 0 ? -2.5 : 2.5} />
-              <span className="font-hand text-[19px] text-[#3A4563] leading-none">
+              <span className="font-hand text-[19px] text-[#3D405B] leading-none">
                 {s.label}
               </span>
-              <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#2D4BA6]/75">
+              <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#E07A5F]/75">
                 {s.category}
               </span>
             </button>
@@ -98,18 +98,18 @@ export function MomentDetailModal({
         </div>
 
         <div className="flex items-center justify-between text-[12px]">
-          <span className="font-bold text-[#66708A]">
+          <span className="font-bold text-[#6D708A]">
             {summarizeCategories(moment.saves, lang)}
           </span>
           <div className="flex items-center gap-2">
             {moment.mood && (
-              <span className="px-2.5 py-0.5 rounded-full bg-[#E8EEFC] text-[#2D4BA6] text-[11px] font-bold">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#FDECE6] text-[#E07A5F] text-[11px] font-bold">
                 {moment.mood}
               </span>
             )}
             {moment.rating && (
-              <span className="inline-flex items-center gap-0.5 font-bold text-[#17203A]">
-                <Star className="w-3.5 h-3.5 fill-[#F2B705] text-[#F2B705]" />
+              <span className="inline-flex items-center gap-0.5 font-bold text-[#3D405B]">
+                <Star className="w-3.5 h-3.5 fill-[#E07A5F] text-[#E07A5F]" />
                 {moment.rating}
               </span>
             )}
@@ -117,7 +117,7 @@ export function MomentDetailModal({
         </div>
 
         {moment.notes && (
-          <p className="font-hand text-[22px] text-[#3A4563] leading-snug bg-[#FAF6EE] rounded-2xl px-4 py-3">
+          <p className="font-hand text-[22px] text-[#3D405B] leading-snug bg-[#FAF4E4] rounded-2xl px-4 py-3">
             &ldquo;{moment.notes}&rdquo;
           </p>
         )}
@@ -130,7 +130,7 @@ export function MomentDetailModal({
                   key={c.id}
                   href={`/companions/${c.id}`}
                   onClick={onClose}
-                  className="inline-flex items-center gap-1.5 bg-[#F2F4FB] rounded-full pl-0.5 pr-3 py-0.5 text-[12px] font-bold text-[#17203A]"
+                  className="inline-flex items-center gap-1.5 bg-[#F4EFDC] rounded-full pl-0.5 pr-3 py-0.5 text-[12px] font-bold text-[#3D405B]"
                 >
                   <AvatarCircle companion={c} size={24} />
                   {c.name}
@@ -146,7 +146,7 @@ export function MomentDetailModal({
             onClick={() => toggleFavoriteMoment(moment.id)}
             className={cn(
               "flex-1 py-2.5 rounded-full text-[12.5px] font-bold flex items-center justify-center gap-1.5 cursor-pointer",
-              moment.isFavorite ? "bg-[#FBECEF] text-[#9E2A44]" : "bg-[#F1F3FB] text-[#17203A]"
+              moment.isFavorite ? "bg-[#FBECEF] text-[#9E2A44]" : "bg-[#F4EFDC] text-[#3D405B]"
             )}
           >
             <Heart className={cn("w-4 h-4", moment.isFavorite && "fill-[#9E2A44]")} />
@@ -155,7 +155,7 @@ export function MomentDetailModal({
           <button
             type="button"
             onClick={() => openShareCard({ type: "moment", momentId: moment.id })}
-            className="flex-1 py-2.5 rounded-full bg-[#2D4BA6] text-white text-[12.5px] font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+            className="flex-1 py-2.5 rounded-full bg-[#E07A5F] text-white text-[12.5px] font-bold flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <Share2 className="w-4 h-4" />
             {tr("shareCard")}

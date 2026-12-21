@@ -226,7 +226,7 @@ export function DiaryProvider({ children }: { children: ReactNode }) {
       if (!existing) return;
       const stamped: PlaceStamp = { ...existing, isStamped: true, stampStyle: existing.stampStyle === "postage" ? "postage" : "rubber" };
       await savePlace(stamped);
-      showToast(`Stamped ${stamped.name}!`);
+      showToast(`Dah cop ${stamped.name}!`);
     },
     [places, savePlace, showToast]
   );
@@ -285,7 +285,7 @@ export function DiaryProvider({ children }: { children: ReactNode }) {
     setCompanions([]);
     setPlaces([]);
     setCollections([]);
-    showToast("Cleared all data");
+    showToast("Dah cuci semua data yob");
   }, [settings, showToast]);
 
   const restoreDemoData = useCallback(async () => {
@@ -294,7 +294,7 @@ export function DiaryProvider({ children }: { children: ReactNode }) {
     setCompanions(next.companions);
     setPlaces(next.places);
     setCollections(next.collections);
-    showToast("Malaysian demo data restored!");
+    showToast("Data contoh dah masuk balik!");
   }, [settings, showToast]);
 
   const exportBackup = useCallback(async () => {
@@ -309,7 +309,7 @@ export function DiaryProvider({ children }: { children: ReactNode }) {
       setPlaces(next.places);
       setCollections(next.collections);
       setSettings(next.settings);
-      showToast("Backup restored!");
+      showToast("Sandaran dah dipulihkan!");
     },
     [showToast]
   );

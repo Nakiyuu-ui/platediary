@@ -33,12 +33,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh w-full flex justify-center">
-      <div className="w-full max-w-[430px] min-h-dvh bg-[#F4F3FB] relative pb-28 sm:shadow-[0_0_60px_-15px_rgba(45,75,166,0.22)]">
+      <div className="w-full max-w-[430px] min-h-dvh bg-[#F4F1DE] relative pb-28 sm:shadow-[0_0_60px_-15px_rgba(61,64,91,0.22)]">
         {!isLoaded ? (
           <div className="min-h-dvh flex flex-col items-center justify-center gap-3">
             <PlateLogo size={54} />
-            <p className="text-[16px] font-extrabold text-[#17203A] tracking-tight">
-              PlateDiary<span className="text-[#2D4BA6]">.</span>
+            <p className="text-[16px] font-extrabold text-[#3D405B] tracking-tight">
+              MakanPaDia<span className="text-[#E07A5F]">.</span>
             </p>
           </div>
         ) : (
@@ -85,7 +85,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 18 }}
-              className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full bg-[#17203A] text-white text-[12px] font-bold shadow-lg whitespace-nowrap"
+              className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full bg-[#3D405B] text-white text-[12px] font-bold shadow-lg whitespace-nowrap"
             >
               {toastMessage}
             </motion.div>

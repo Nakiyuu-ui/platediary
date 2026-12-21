@@ -19,9 +19,9 @@ const caveat = Caveat({
 });
 
 export const metadata: Metadata = {
-  title: "PlateDiary — Everything worth a bite",
+  title: "MakanPaDia. — Semua sedap kome, rugi tak simpan!",
   description:
-    "Turn every food photo into a cozy memory diary organized by moments, places, and people.",
+    "Tuko tiap gambo makan kome jadi buku memori pelekat yang kemas & comel.",
   manifest: "/manifest.json",
   icons: {
     icon: "/icons/icon-192.png",
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#2D4BA6",
+  themeColor: "#e07a5f",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -43,7 +43,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
+      lang="ms"
       className={`${plusJakartaSans.variable} ${caveat.variable}`}
     >
       <body className="antialiased">

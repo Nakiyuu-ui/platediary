@@ -2,7 +2,7 @@ export type SaveCategory = "food" | "drink" | "other";
 
 export type TableTab = "moment" | "calendar" | "list" | "map" | "companions";
 
-export type Language = "en" | "ms";
+export type Language = "prk" | "ms" | "en";
 
 export interface SaveItem {
   id: string;
@@ -78,6 +78,7 @@ export interface AppSettings {
   language: Language;
   viewMode: "cozy" | "compact";
   fastCutoutDefault: boolean;
+  removeBgApiKey?: string;
   userName: string;
   userSubtitle: string;
 }

@@ -43,7 +43,7 @@ export function BottomNav() {
       <div className="flex items-center gap-2.5 justify-between pointer-events-auto">
         <nav
           aria-label="Primary navigation"
-          className="flex-1 flex items-center justify-between bg-white/88 backdrop-blur-xl rounded-full p-1.5 shadow-[0_12px_34px_-10px_rgba(45,75,166,0.28),0_2px_8px_rgba(23,32,58,0.08)] border border-white/80"
+          className="flex-1 flex items-center justify-between bg-[#FFFDF7]/92 backdrop-blur-xl rounded-full p-1.5 shadow-[0_12px_34px_-10px_rgba(61,64,91,0.28),0_2px_8px_rgba(61,64,91,0.08)] border border-white/80"
         >
           {items.map((item) => {
             const Icon = item.icon;
@@ -53,14 +53,14 @@ export function BottomNav() {
                 href={item.href}
                 className={cn(
                   "relative flex-1 flex flex-col items-center justify-center py-2 px-1.5 rounded-full transition-colors",
-                  item.active ? "text-[#2D4BA6]" : "text-[#66708A] hover:text-[#17203A]"
+                  item.active ? "text-[#E07A5F]" : "text-[#6D708A] hover:text-[#3D405B]"
                 )}
               >
                 {item.active && (
                   <motion.span
                     layoutId="pd-bottom-nav-pill"
                     transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 bg-[#E8EEFC] rounded-full -z-10"
+                    className="absolute inset-0 bg-[#FDECE6] rounded-full -z-10"
                   />
                 )}
                 <Icon className="w-[18px] h-[18px]" strokeWidth={item.active ? 2.4 : 1.9} />
@@ -79,7 +79,7 @@ export function BottomNav() {
           whileTap={{ scale: 0.92 }}
           onClick={() => openCapture()}
           aria-label="Capture food moment"
-          className="w-[58px] h-[58px] rounded-full bg-[#2D4BA6] text-white flex items-center justify-center shrink-0 shadow-[0_12px_26px_-6px_rgba(45,75,166,0.62),0_4px_10px_rgba(23,32,58,0.12)] border-[2.5px] border-white/90 cursor-pointer"
+          className="w-[58px] h-[58px] rounded-full bg-[#E07A5F] text-white flex items-center justify-center shrink-0 shadow-[0_12px_26px_-6px_rgba(61,64,91,0.62),0_4px_10px_rgba(61,64,91,0.12)] border-[2.5px] border-white/90 cursor-pointer"
         >
           <Camera className="w-6 h-6" strokeWidth={2.2} />
         </motion.button>

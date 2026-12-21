@@ -113,10 +113,10 @@ export function MapViewInner({ embedded = false, heightClass }: MapViewInnerProp
 
       const html =
         st.visits >= 2
-          ? `<div style="position:relative;width:44px;height:44px;border-radius:9999px;background:#2D4BA6;color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 8px 18px rgba(45,75,166,0.42);">${st.visits}</div>`
+          ? `<div style="position:relative;width:44px;height:44px;border-radius:9999px;background:#E07A5F;color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 8px 18px rgba(61,64,91,0.42);">${st.visits}</div>`
           : st.coverImg
-            ? `<div style="width:44px;height:44px;border-radius:9999px;background:#F4F3FB;border:3px solid #fff;box-shadow:0 8px 18px rgba(23,32,58,0.28);display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="${st.coverImg}" style="width:38px;height:38px;object-fit:contain;" /></div>`
-            : `<div style="width:36px;height:36px;border-radius:10px;background:${p.color};color:#fff;font-weight:800;font-size:11px;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 6px 14px rgba(23,32,58,0.22);">${p.initials}</div>`;
+            ? `<div style="width:44px;height:44px;border-radius:9999px;background:#F4F1DE;border:3px solid #fff;box-shadow:0 8px 18px rgba(61,64,91,0.28);display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="${st.coverImg}" style="width:38px;height:38px;object-fit:contain;" /></div>`
+            : `<div style="width:36px;height:36px;border-radius:10px;background:${p.color};color:#fff;font-weight:800;font-size:11px;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 6px 14px rgba(61,64,91,0.22);">${p.initials}</div>`;
 
       const icon = L.divIcon({
         className: "pd-map-pin-wrapper",
@@ -157,7 +157,7 @@ export function MapViewInner({ embedded = false, heightClass }: MapViewInnerProp
     <div className={cn("relative w-full overflow-hidden", embedded ? "rounded-[20px]" : "px-4")}>
       <div
         className={cn(
-          "relative w-full rounded-[24px] overflow-hidden shadow-[0_10px_28px_-12px_rgba(45,75,166,0.24)] border border-white",
+          "relative w-full rounded-[24px] overflow-hidden shadow-[0_10px_28px_-12px_rgba(61,64,91,0.24)] border border-white",
           heightClass ?? (embedded ? "h-[200px]" : "h-[calc(100dvh-235px)] min-h-[440px]")
         )}
       >
@@ -178,8 +178,8 @@ export function MapViewInner({ embedded = false, heightClass }: MapViewInnerProp
                   className={cn(
                     "px-3.5 py-1.5 rounded-full text-[11.5px] font-bold shrink-0 shadow-md transition-colors cursor-pointer",
                     active
-                      ? "bg-[#2D4BA6] text-white"
-                      : "bg-white/95 backdrop-blur-sm text-[#17203A]"
+                      ? "bg-[#E07A5F] text-white"
+                      : "bg-[#FFFDF7]/95 backdrop-blur-sm text-[#3D405B]"
                   )}
                 >
                   {p.label}
@@ -199,10 +199,10 @@ export function MapViewInner({ embedded = false, heightClass }: MapViewInnerProp
                   size={34}
                 />
                 <div className="min-w-0">
-                  <h3 className="text-[14px] font-extrabold text-[#17203A] truncate">
+                  <h3 className="text-[14px] font-extrabold text-[#3D405B] truncate">
                     {selectedPlace.name}
                   </h3>
-                  <p className="text-[11px] text-[#66708A] flex items-center gap-1 truncate">
+                  <p className="text-[11px] text-[#6D708A] flex items-center gap-1 truncate">
                     <MapPin className="w-3 h-3 shrink-0" />
                     <span className="truncate">{selectedPlace.address}</span>
                   </p>
@@ -212,7 +212,7 @@ export function MapViewInner({ embedded = false, heightClass }: MapViewInnerProp
                 type="button"
                 onClick={() => setSelectedPlace(null)}
                 aria-label="Close place preview"
-                className="w-7 h-7 rounded-full bg-[#F1F3FB] text-[#66708A] flex items-center justify-center shrink-0 cursor-pointer"
+                className="w-7 h-7 rounded-full bg-[#F4EFDC] text-[#6D708A] flex items-center justify-center shrink-0 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -227,14 +227,14 @@ export function MapViewInner({ embedded = false, heightClass }: MapViewInnerProp
             )}
 
             <div className="mt-2.5 flex items-center justify-between">
-              <span className="text-[11px] font-bold text-[#2D4BA6] flex items-center gap-1">
-                <Star className="w-3 h-3 fill-[#2D4BA6]" />
+              <span className="text-[11px] font-bold text-[#E07A5F] flex items-center gap-1">
+                <Star className="w-3 h-3 fill-[#E07A5F]" />
                 {selectedMoments.length} {tr("visits").toLowerCase()} ·{" "}
                 {selectedMoments.reduce((n, m) => n + m.saves.length, 0)} {tr("saves")}
               </span>
               <Link
                 href={`/stamps/${selectedPlace.id}`}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#2D4BA6] text-white text-[11px] font-bold"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#E07A5F] text-white text-[11px] font-bold"
               >
                 {tr("navStamps")}
                 <ChevronRight className="w-3.5 h-3.5" />

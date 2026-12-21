@@ -18,11 +18,11 @@ export function AvatarCircle({
 }: AvatarCircleProps) {
   const name = companion?.name ?? "?";
   const initials = companion?.initials ?? name.slice(0, 1).toUpperCase();
-  const color = companion?.color ?? "#2D4BA6";
+  const color = companion?.color ?? "#E07A5F";
 
   return (
     <div
-      style={{ width: size, height: size, backgroundColor: companion?.avatarUrl ? "#E8EEFC" : color }}
+      style={{ width: size, height: size, backgroundColor: companion?.avatarUrl ? "#FDECE6" : color }}
       className={cn(
         "rounded-full flex items-center justify-center overflow-hidden shrink-0 text-white font-bold select-none",
         ring && "ring-[3px] ring-white shadow-md",

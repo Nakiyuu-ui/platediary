@@ -35,17 +35,17 @@ export function MomentTimeline() {
     return (
       <div className="px-4 pt-6">
         <div className="pd-card p-8 text-center">
-          <div className="w-16 h-16 rounded-full bg-[#E8EEFC] text-[#2D4BA6] mx-auto flex items-center justify-center mb-4">
+          <div className="w-16 h-16 rounded-full bg-[#FDECE6] text-[#E07A5F] mx-auto flex items-center justify-center mb-4">
             <Camera className="w-7 h-7" />
           </div>
-          <h2 className="text-[18px] font-extrabold text-[#17203A]">{tr("emptyTitle")}</h2>
-          <p className="text-[13px] text-[#66708A] mt-1.5 max-w-[260px] mx-auto">
+          <h2 className="text-[18px] font-extrabold text-[#3D405B]">{tr("emptyTitle")}</h2>
+          <p className="text-[13px] text-[#6D708A] mt-1.5 max-w-[260px] mx-auto">
             {tr("emptySubtitle")}
           </p>
           <button
             type="button"
             onClick={() => openCapture()}
-            className="mt-5 px-5 py-2.5 rounded-full bg-[#2D4BA6] text-white text-[13px] font-bold shadow-md cursor-pointer"
+            className="mt-5 px-5 py-2.5 rounded-full bg-[#E07A5F] text-white text-[13px] font-bold shadow-md cursor-pointer"
           >
             {tr("takePhoto")}
           </button>
@@ -77,13 +77,13 @@ export function MomentTimeline() {
             onClick={() => openMomentDetail(latest.id)}
             className="text-left min-w-0 flex-1 cursor-pointer"
           >
-            <p className="text-[10px] font-extrabold tracking-[0.1em] text-[#2D4BA6] uppercase">
+            <p className="text-[10px] font-extrabold tracking-[0.1em] text-[#E07A5F] uppercase">
               {tr("latestMoment")}
             </p>
-            <h2 className="text-[18px] font-extrabold text-[#17203A] tracking-[-0.02em] mt-0.5 leading-snug truncate">
+            <h2 className="text-[18px] font-extrabold text-[#3D405B] tracking-[-0.02em] mt-0.5 leading-snug truncate">
               {formatShortDate(latest.date, lang)} · {latest.placeName}
             </h2>
-            <p className="text-[12px] text-[#66708A] mt-0.5 flex items-center flex-wrap gap-x-1.5">
+            <p className="text-[12px] text-[#6D708A] mt-0.5 flex items-center flex-wrap gap-x-1.5">
               <span>{formatRelativeLabel(latest.date, "2026-12-20", lang)}</span>
               <span>·</span>
               <span>{formatTime12h(latest.time)}</span>
@@ -92,7 +92,7 @@ export function MomentTimeline() {
               {latestCompanions[0] && (
                 <>
                   <span>·</span>
-                  <span className="font-semibold text-[#17203A]">
+                  <span className="font-semibold text-[#3D405B]">
                     {latestCompanions[0].name}
                   </span>
                 </>
@@ -110,7 +110,7 @@ export function MomentTimeline() {
               type="button"
               onClick={() => openShareCard({ type: "moment", momentId: latest.id })}
               aria-label="Share latest moment"
-              className="w-8 h-8 rounded-full bg-[#F1F3FB] text-[#2D4BA6] flex items-center justify-center hover:bg-[#E4E9FA] transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-full bg-[#F4EFDC] text-[#E07A5F] flex items-center justify-center hover:bg-[#F9DDD3] transition-colors cursor-pointer"
             >
               <Share2 className="w-3.5 h-3.5" strokeWidth={2.3} />
             </button>
@@ -140,7 +140,7 @@ export function MomentTimeline() {
                   animatePop
                   onClick={() => openSaveDetail(latest.id, s.id)}
                 />
-                <span className="font-hand text-[17px] text-[#3A4563] leading-none text-center w-full truncate">
+                <span className="font-hand text-[17px] text-[#3D405B] leading-none text-center w-full truncate">
                   {clampLabel(s.label, latest.saves.length >= 3 ? 14 : 20)}
                 </span>
               </div>
@@ -161,10 +161,10 @@ export function MomentTimeline() {
             <section key={group.yearMonth}>
               <div className="flex items-end justify-between mb-3 px-0.5">
                 <div>
-                  <h3 className="text-[19px] font-extrabold tracking-[-0.02em] text-[#17203A] leading-tight">
+                  <h3 className="text-[19px] font-extrabold tracking-[-0.02em] text-[#3D405B] leading-tight">
                     {formatMonthYear(group.yearMonth, lang)}
                   </h3>
-                  <p className="text-[11.5px] font-medium text-[#66708A] mt-0.5">
+                  <p className="text-[11.5px] font-medium text-[#6D708A] mt-0.5">
                     {group.saveCount} {group.saveCount === 1 ? tr("save") : tr("saves")} ·{" "}
                     {group.moments.length}{" "}
                     {group.moments.length === 1 ? tr("moment") : tr("moments")}
@@ -172,15 +172,15 @@ export function MomentTimeline() {
                 </div>
 
                 {/* Tiny 3-tone category ratio bar */}
-                <div className="w-20 h-2 rounded-full bg-[#E3E7F4] overflow-hidden flex mb-1">
+                <div className="w-20 h-2 rounded-full bg-[#E9E2C9] overflow-hidden flex mb-1">
                   {fPct > 0 && (
-                    <span style={{ width: `${fPct}%` }} className="bg-[#2D4BA6] h-full" />
+                    <span style={{ width: `${fPct}%` }} className="bg-[#E07A5F] h-full" />
                   )}
                   {dPct > 0 && (
-                    <span style={{ width: `${dPct}%` }} className="bg-[#5D7FD6] h-full" />
+                    <span style={{ width: `${dPct}%` }} className="bg-[#81B29A] h-full" />
                   )}
                   {oPct > 0 && (
-                    <span style={{ width: `${oPct}%` }} className="bg-[#A3B8EC] h-full" />
+                    <span style={{ width: `${oPct}%` }} className="bg-[#F2CC8F] h-full" />
                   )}
                 </div>
               </div>
@@ -189,7 +189,7 @@ export function MomentTimeline() {
                 {/* Vertical blue rail */}
                 <div
                   aria-hidden="true"
-                  className="absolute left-[18px] top-4 bottom-4 w-[2px] bg-gradient-to-b from-[#2D4BA6]/50 via-[#9BB0EA]/60 to-[#2D4BA6]/20 rounded-full"
+                  className="absolute left-[18px] top-4 bottom-4 w-[2px] bg-gradient-to-b from-[#E07A5F]/50 via-[#F2CC8F]/60 to-[#E07A5F]/20 rounded-full"
                 />
 
                 {group.moments.map((m) => {
@@ -205,11 +205,11 @@ export function MomentTimeline() {
                     <div key={m.id} className="flex items-start gap-2.5 relative">
                       {/* Left day/weekday pill */}
                       <div className="w-9 shrink-0 pt-2.5 flex flex-col items-center relative z-10">
-                        <div className="w-9 py-1.5 rounded-xl bg-[#F4F3FB] border border-[#DCE2F5] flex flex-col items-center leading-none shadow-[0_2px_8px_rgba(45,75,166,0.08)]">
-                          <span className="text-[14px] font-extrabold text-[#2D4BA6]">
+                        <div className="w-9 py-1.5 rounded-xl bg-[#F4F1DE] border border-[#E8DFC5] flex flex-col items-center leading-none shadow-[0_2px_8px_rgba(61,64,91,0.08)]">
+                          <span className="text-[14px] font-extrabold text-[#E07A5F]">
                             {marker.day}
                           </span>
-                          <span className="text-[8.5px] font-bold tracking-[0.06em] text-[#66708A] mt-0.5">
+                          <span className="text-[8.5px] font-bold tracking-[0.06em] text-[#6D708A] mt-0.5">
                             {marker.weekday}
                           </span>
                         </div>
@@ -226,10 +226,10 @@ export function MomentTimeline() {
                           className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
                         >
                           <div className="min-w-0 flex-1">
-                            <h4 className="text-[13.5px] font-extrabold text-[#17203A] truncate">
+                            <h4 className="text-[13.5px] font-extrabold text-[#3D405B] truncate">
                               {m.placeName}
                             </h4>
-                            <p className="text-[10.5px] font-semibold text-[#8A94AF]">
+                            <p className="text-[10.5px] font-semibold text-[#7F8199]">
                               {formatShortDate(m.date, lang)} · {formatTime12h(m.time)}
                             </p>
                           </div>
@@ -239,7 +239,7 @@ export function MomentTimeline() {
                               color={m.placeColor}
                               size={26}
                             />
-                            <ChevronRight className="w-3.5 h-3.5 text-[#9AA4BE]" />
+                            <ChevronRight className="w-3.5 h-3.5 text-[#9193A8]" />
                           </div>
                         </button>
 
@@ -247,7 +247,7 @@ export function MomentTimeline() {
                         <div
                           className={cn(
                             "mt-2.5 flex items-center justify-between gap-1",
-                            isCompact ? "py-0.5" : "py-1.5 px-2 rounded-2xl bg-[#F6F7FC]"
+                            isCompact ? "py-0.5" : "py-1.5 px-2 rounded-2xl bg-[#FAF5E6]"
                           )}
                         >
                           <div className="flex items-center gap-1 min-w-0">
@@ -266,7 +266,7 @@ export function MomentTimeline() {
                             <button
                               type="button"
                               onClick={() => openMomentDetail(m.id)}
-                              className="w-11 h-12 rounded-xl bg-[#E8EEFC] text-[#2D4BA6] flex flex-col items-center justify-center shrink-0 font-extrabold text-[10.5px] leading-tight cursor-pointer hover:bg-[#DCE6FB] transition-colors"
+                              className="w-11 h-12 rounded-xl bg-[#FDECE6] text-[#E07A5F] flex flex-col items-center justify-center shrink-0 font-extrabold text-[10.5px] leading-tight cursor-pointer hover:bg-[#F9DDD3] transition-colors"
                             >
                               <span>+{extraCount}</span>
                               <span className="text-[7.5px] tracking-wider">{tr("more")}</span>
@@ -275,13 +275,13 @@ export function MomentTimeline() {
                         </div>
 
                         {/* Footer address & companion */}
-                        <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px] text-[#66708A]">
+                        <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px] text-[#6D708A]">
                           <div className="min-w-0">
                             <p className="flex items-center gap-1 truncate">
-                              <MapPin className="w-3 h-3 text-[#2D4BA6] shrink-0" />
+                              <MapPin className="w-3 h-3 text-[#E07A5F] shrink-0" />
                               <span className="truncate">{m.placeAddress}</span>
                             </p>
-                            <p className="text-[10.5px] font-semibold text-[#8A94AF] mt-0.5 pl-4">
+                            <p className="text-[10.5px] font-semibold text-[#7F8199] mt-0.5 pl-4">
                               {summarizeCategories(m.saves, lang)}
                             </p>
                           </div>
@@ -289,10 +289,10 @@ export function MomentTimeline() {
                           {firstCompanion && (
                             <Link
                               href={`/companions/${firstCompanion.id}`}
-                              className="flex items-center gap-1.5 bg-[#F2F4FB] hover:bg-[#E7ECFA] rounded-full pl-0.5 pr-2.5 py-0.5 shrink-0 transition-colors"
+                              className="flex items-center gap-1.5 bg-[#F4EFDC] hover:bg-[#F9DDD3] rounded-full pl-0.5 pr-2.5 py-0.5 shrink-0 transition-colors"
                             >
                               <AvatarCircle companion={firstCompanion} size={22} />
-                              <span className="text-[10.5px] font-semibold text-[#17203A] whitespace-nowrap">
+                              <span className="text-[10.5px] font-semibold text-[#3D405B] whitespace-nowrap">
                                 {tr("with")} {firstCompanion.name}
                               </span>
                             </Link>

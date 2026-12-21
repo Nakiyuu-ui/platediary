@@ -42,8 +42,8 @@ export default function StampDetailPage() {
   if (!place) {
     return (
       <div className="p-6 pt-16 text-center space-y-3">
-        <p className="text-[16px] font-bold text-[#17203A]">Stamp not found</p>
-        <Link href="/stamps" className="inline-block px-4 py-2 rounded-full bg-[#2D4BA6] text-white text-[13px] font-bold">
+        <p className="text-[16px] font-bold text-[#3D405B]">Stamp not found</p>
+        <Link href="/stamps" className="inline-block px-4 py-2 rounded-full bg-[#E07A5F] text-white text-[13px] font-bold">
           Back to Stamps
         </Link>
       </div>
@@ -78,14 +78,14 @@ export default function StampDetailPage() {
           type="button"
           onClick={() => router.back()}
           aria-label="Back"
-          className="pd-icon-btn w-10 h-10 flex items-center justify-center text-[#17203A] shrink-0 cursor-pointer"
+          className="pd-icon-btn w-10 h-10 flex items-center justify-center text-[#3D405B] shrink-0 cursor-pointer"
         >
           <ChevronLeft className="w-5 h-5" />
         </button>
 
         <div className="flex items-center gap-2 min-w-0 flex-1 justify-center">
           <PlaceBadge initials={place.initials} color={place.color} size={28} />
-          <h1 className="text-[17px] font-extrabold text-[#17203A] truncate">{place.name}</h1>
+          <h1 className="text-[17px] font-extrabold text-[#3D405B] truncate">{place.name}</h1>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
@@ -93,7 +93,7 @@ export default function StampDetailPage() {
             type="button"
             onClick={() => openShareCard({ type: "stamp", placeId: place.id })}
             aria-label="Share stamp card"
-            className="pd-icon-btn w-9 h-9 flex items-center justify-center text-[#2D4BA6] cursor-pointer"
+            className="pd-icon-btn w-9 h-9 flex items-center justify-center text-[#E07A5F] cursor-pointer"
           >
             <Share2 className="w-4 h-4" />
           </button>
@@ -101,21 +101,21 @@ export default function StampDetailPage() {
             type="button"
             onClick={handleOpenEdit}
             aria-label="Edit stamp"
-            className="pd-icon-btn w-9 h-9 flex items-center justify-center text-[#17203A] cursor-pointer"
+            className="pd-icon-btn w-9 h-9 flex items-center justify-center text-[#3D405B] cursor-pointer"
           >
             <Pencil className="w-4 h-4" />
           </button>
         </div>
       </div>
 
-      <p className="text-center text-[12px] text-[#66708A] flex items-center justify-center gap-1">
-        <MapPin className="w-3.5 h-3.5 text-[#2D4BA6]" />
+      <p className="text-center text-[12px] text-[#6D708A] flex items-center justify-center gap-1">
+        <MapPin className="w-3.5 h-3.5 text-[#E07A5F]" />
         {place.address}
       </p>
 
       {/* Warm cream rubber-postmark card */}
-      <section className="rounded-[26px] bg-[#FAF6EE] border border-[#EAE2D1] p-5 shadow-[0_10px_24px_-12px_rgba(122,62,72,0.22)]">
-        <p className="text-[10px] font-extrabold tracking-[0.14em] text-[#7A3E48] uppercase text-center">
+      <section className="rounded-[26px] bg-[#FAF4E4] border border-[#E6D8B8] p-5 shadow-[0_10px_24px_-12px_rgba(224,122,95,0.22)]">
+        <p className="text-[10px] font-extrabold tracking-[0.14em] text-[#C85E43] uppercase text-center">
           {tr("everyVisitPostmarked")}
         </p>
 
@@ -137,7 +137,7 @@ export default function StampDetailPage() {
                 <span className="text-[7px] font-extrabold tracking-[0.16em] uppercase opacity-75">
                   {place.countryCode} · {place.initials}
                 </span>
-                <span className="text-[13px] font-extrabold tracking-tight my-0.5 border-y border-[#7A3E48]/40 px-1.5 py-0.5">
+                <span className="text-[13px] font-extrabold tracking-tight my-0.5 border-y border-[#C85E43]/40 px-1.5 py-0.5">
                   {parts.monthDay}
                 </span>
                 <span className="text-[9px] font-bold opacity-85">{parts.year}</span>
@@ -149,10 +149,10 @@ export default function StampDetailPage() {
 
       {/* VISITS List */}
       <section className="space-y-2.5">
-        <p className="text-[10.5px] font-extrabold tracking-[0.12em] text-[#66708A] uppercase px-1">
+        <p className="text-[10.5px] font-extrabold tracking-[0.12em] text-[#6D708A] uppercase px-1">
           {tr("visitsList")} ({visits.length})
         </p>
-        <div className="pd-card divide-y divide-[#EEF0F8] overflow-hidden">
+        <div className="pd-card divide-y divide-[#ECE6CE] overflow-hidden">
           {visits.map((v) => {
             const names = v.companionIds
               .map((cid) => companionMap.get(cid)?.name)
@@ -163,20 +163,20 @@ export default function StampDetailPage() {
                 key={v.id}
                 type="button"
                 onClick={() => openMomentDetail(v.id)}
-                className="w-full p-3.5 text-left hover:bg-[#FAFBFD] cursor-pointer space-y-2"
+                className="w-full p-3.5 text-left hover:bg-[#FCF8EC] cursor-pointer space-y-2"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="text-[11px] font-extrabold tracking-[0.08em] text-[#2D4BA6] uppercase">
+                    <p className="text-[11px] font-extrabold tracking-[0.08em] text-[#E07A5F] uppercase">
                       {formatShortDate(v.date, lang)} · {formatTime12h(v.time)}
                     </p>
                     {v.notes && (
-                      <p className="font-hand text-[19px] text-[#3A4563] leading-snug mt-0.5">
+                      <p className="font-hand text-[19px] text-[#3D405B] leading-snug mt-0.5">
                         &ldquo;{v.notes}&rdquo;
                       </p>
                     )}
                     {names && (
-                      <p className="text-[11px] text-[#66708A] mt-0.5">
+                      <p className="text-[11px] text-[#6D708A] mt-0.5">
                         {tr("with")} {names}
                       </p>
                     )}
@@ -200,21 +200,21 @@ export default function StampDetailPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-[#17203A]/40 backdrop-blur-[2px] flex items-end justify-center p-4"
+            className="fixed inset-0 z-50 bg-[#3D405B]/40 backdrop-blur-[2px] flex items-end justify-center p-4"
           >
             <motion.form
               initial={{ y: 40, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 40, opacity: 0 }}
               onSubmit={handleSaveEdit}
-              className="w-full max-w-[398px] bg-white rounded-[26px] p-5 shadow-2xl space-y-4"
+              className="w-full max-w-[398px] bg-[#FFFDF7] rounded-[26px] p-5 shadow-2xl space-y-4"
             >
               <div className="flex items-center justify-between">
-                <h3 className="text-[17px] font-extrabold text-[#17203A]">{tr("edit")}</h3>
+                <h3 className="text-[17px] font-extrabold text-[#3D405B]">{tr("edit")}</h3>
                 <button
                   type="button"
                   onClick={() => setEditOpen(false)}
-                  className="w-8 h-8 rounded-full bg-[#F1F3FB] flex items-center justify-center text-[#66708A] cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-[#F4EFDC] flex items-center justify-center text-[#6D708A] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -223,13 +223,13 @@ export default function StampDetailPage() {
                 type="text"
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-2xl bg-[#F4F5FC] text-[14px] font-semibold outline-none"
+                className="w-full px-4 py-2.5 rounded-2xl bg-[#F4F1DE] text-[14px] font-semibold outline-none"
               />
               <input
                 type="text"
                 value={editAddress}
                 onChange={(e) => setEditAddress(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-2xl bg-[#F4F5FC] text-[14px] outline-none"
+                className="w-full px-4 py-2.5 rounded-2xl bg-[#F4F1DE] text-[14px] outline-none"
               />
               <div className="flex items-center gap-2">
                 {BADGE_COLORS.map((hex) => (
@@ -240,14 +240,14 @@ export default function StampDetailPage() {
                     style={{ backgroundColor: hex }}
                     className={cn(
                       "w-7 h-7 rounded-full cursor-pointer",
-                      editColor === hex && "ring-2 ring-offset-2 ring-[#2D4BA6]"
+                      editColor === hex && "ring-2 ring-offset-2 ring-[#E07A5F]"
                     )}
                   />
                 ))}
               </div>
               <button
                 type="submit"
-                className="w-full py-3 rounded-full bg-[#2D4BA6] text-white text-[14px] font-bold cursor-pointer"
+                className="w-full py-3 rounded-full bg-[#E07A5F] text-white text-[14px] font-bold cursor-pointer"
               >
                 {tr("saveBtn")}
               </button>

@@ -10,7 +10,7 @@ export default function CompanionsPage() {
     <div className="min-h-dvh">
       <TableHeader />
       <div className="px-4 pb-2">
-        <h2 className="text-[24px] font-extrabold tracking-[-0.03em] text-[#17203A]">
+        <h2 className="text-[24px] font-extrabold tracking-[-0.03em] text-[#3D405B]">
           {tr("tabCompanions")}
         </h2>
       </div>

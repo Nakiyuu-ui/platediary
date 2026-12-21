@@ -54,22 +54,22 @@ export function SaveDetailModal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 bg-[#17203A]/45 backdrop-blur-[2px] flex items-end justify-center p-3"
+      className="fixed inset-0 z-50 bg-[#3D405B]/45 backdrop-blur-[2px] flex items-end justify-center p-3"
     >
       <motion.div
         initial={{ y: 50, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 50, opacity: 0 }}
-        className="w-full max-w-[404px] bg-white rounded-[28px] p-5 shadow-2xl space-y-4"
+        className="w-full max-w-[404px] bg-[#FFFDF7] rounded-[28px] p-5 shadow-2xl space-y-4"
       >
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-extrabold tracking-[0.1em] text-[#2D4BA6] uppercase">
+          <span className="text-[11px] font-extrabold tracking-[0.1em] text-[#E07A5F] uppercase">
             {moment.placeName}
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[#F1F3FB] flex items-center justify-center text-[#66708A] cursor-pointer"
+            className="w-8 h-8 rounded-full bg-[#F4EFDC] flex items-center justify-center text-[#6D708A] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -84,7 +84,7 @@ export function SaveDetailModal({
             type="text"
             value={label}
             onChange={(e) => setLabel(e.target.value)}
-            className="w-full px-4 py-2.5 rounded-2xl bg-[#F4F5FC] text-[14px] font-bold outline-none"
+            className="w-full px-4 py-2.5 rounded-2xl bg-[#F4F1DE] text-[14px] font-bold outline-none"
           />
 
           <div className="flex gap-1.5">
@@ -95,7 +95,7 @@ export function SaveDetailModal({
                 onClick={() => setCategory(cat)}
                 className={cn(
                   "flex-1 py-2 rounded-full text-[12px] font-bold capitalize cursor-pointer",
-                  category === cat ? "bg-[#2D4BA6] text-white" : "bg-[#EFF1FA] text-[#525E7A]"
+                  category === cat ? "bg-[#E07A5F] text-white" : "bg-[#F7EFD9] text-[#575A76]"
                 )}
               >
                 {cat}
@@ -108,12 +108,12 @@ export function SaveDetailModal({
             value={tagsText}
             onChange={(e) => setTagsText(e.target.value)}
             placeholder="Tags (comma separated, e.g. matcha, sweet)"
-            className="w-full px-4 py-2 rounded-2xl bg-[#F4F5FC] text-[12.5px] outline-none"
+            className="w-full px-4 py-2 rounded-2xl bg-[#F4F1DE] text-[12.5px] outline-none"
           />
 
           {collections.length > 0 && (
             <div className="space-y-1.5">
-              <p className="text-[10.5px] font-extrabold text-[#66708A] uppercase tracking-wider">
+              <p className="text-[10.5px] font-extrabold text-[#6D708A] uppercase tracking-wider">
                 Collections
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -126,7 +126,7 @@ export function SaveDetailModal({
                       onClick={() => toggleSaveInCollection(save.id, col.id)}
                       className={cn(
                         "px-3 py-1 rounded-full text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer",
-                        inside ? "bg-[#2D4BA6] text-white" : "bg-[#EFF1FA] text-[#17203A]"
+                        inside ? "bg-[#E07A5F] text-white" : "bg-[#F7EFD9] text-[#3D405B]"
                       )}
                     >
                       {inside && <Check className="w-3 h-3" />}
@@ -142,7 +142,7 @@ export function SaveDetailModal({
         <button
           type="button"
           onClick={handleSave}
-          className="w-full py-3 rounded-full bg-[#2D4BA6] text-white text-[13.5px] font-bold shadow-md cursor-pointer"
+          className="w-full py-3 rounded-full bg-[#E07A5F] text-white text-[13.5px] font-bold shadow-md cursor-pointer"
         >
           {tr("saveBtn")}
         </button>

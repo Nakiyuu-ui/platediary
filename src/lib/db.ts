@@ -17,7 +17,8 @@ import {
 
 const DB_NAME = "platediary-db";
 const DB_VERSION = 1;
-const SETTINGS_LS_KEY = "platediary-settings-v1";
+const SETTINGS_LS_KEY = "makanpadia-settings-v2";
+const SCHEMA_VERSION = 2;
 
 interface PlateDiaryDB {
   moments: { key: string; value: Moment };
@@ -71,6 +72,8 @@ export function readCachedSettings(): AppSettings {
 export async function loadDiaryState(): Promise<DiaryState> {
   const db = await getDB();
   const initFlag = await db.get("meta", "initialized");
+  const verRow = await db.get("meta", "schemaVersion");
+  const curVer = Number(verRow?.value ?? 0);
 
   if (!initFlag) {
     const tx = db.transaction(
@@ -83,6 +86,7 @@ export async function loadDiaryState(): Promise<DiaryState> {
       ...SEED_PLACES.map((p) => tx.objectStore("places").put(p)),
       ...SEED_COLLECTIONS.map((col) => tx.objectStore("collections").put(col)),
       tx.objectStore("meta").put({ key: "initialized", value: true }),
+      tx.objectStore("meta").put({ key: "schemaVersion", value: SCHEMA_VERSION }),
       tx.objectStore("meta").put({ key: "settings", value: DEFAULT_SETTINGS }),
     ]);
     await tx.done;
@@ -91,6 +95,41 @@ export async function loadDiaryState(): Promise<DiaryState> {
     } catch {}
     return {
       moments: [...SEED_MOMENTS].sort((a, b) =>
+        `${b.date}T${b.time}`.localeCompare(`${a.date}T${a.time}`)
+      ),
+      companions: SEED_COMPANIONS,
+      places: SEED_PLACES,
+      collections: SEED_COLLECTIONS,
+      settings: DEFAULT_SETTINGS,
+    };
+  }
+
+  // Automatic v2 migration: refresh seeded colors/Perak copy while keeping any user-added moments!
+  if (curVer < SCHEMA_VERSION) {
+    const existingMoments = await db.getAll("moments");
+    const seedMomentIds = new Set(SEED_MOMENTS.map((m) => m.id));
+    const userMoments = existingMoments.filter((m) => !seedMomentIds.has(m.id));
+    const mergedMoments = [...SEED_MOMENTS, ...userMoments];
+
+    const tx = db.transaction(
+      ["moments", "companions", "places", "collections", "meta"],
+      "readwrite"
+    );
+    await Promise.all([
+      ...SEED_MOMENTS.map((m) => tx.objectStore("moments").put(m)),
+      ...SEED_COMPANIONS.map((c) => tx.objectStore("companions").put(c)),
+      ...SEED_PLACES.map((p) => tx.objectStore("places").put(p)),
+      ...SEED_COLLECTIONS.map((col) => tx.objectStore("collections").put(col)),
+      tx.objectStore("meta").put({ key: "schemaVersion", value: SCHEMA_VERSION }),
+      tx.objectStore("meta").put({ key: "settings", value: DEFAULT_SETTINGS }),
+    ]);
+    await tx.done;
+    try {
+      window.localStorage.setItem(SETTINGS_LS_KEY, JSON.stringify(DEFAULT_SETTINGS));
+    } catch {}
+
+    return {
+      moments: mergedMoments.sort((a, b) =>
         `${b.date}T${b.time}`.localeCompare(`${a.date}T${a.time}`)
       ),
       companions: SEED_COMPANIONS,
@@ -179,6 +218,7 @@ export async function dbClearAllData(currentSettings: AppSettings) {
     tx.objectStore("places").clear(),
     tx.objectStore("collections").clear(),
     tx.objectStore("meta").put({ key: "initialized", value: true }),
+    tx.objectStore("meta").put({ key: "schemaVersion", value: SCHEMA_VERSION }),
     tx.objectStore("meta").put({ key: "settings", value: currentSettings }),
   ]);
   await tx.done;
@@ -202,6 +242,7 @@ export async function dbRestoreDemoData(currentSettings: AppSettings): Promise<D
     ...SEED_PLACES.map((p) => tx.objectStore("places").put(p)),
     ...SEED_COLLECTIONS.map((col) => tx.objectStore("collections").put(col)),
     tx.objectStore("meta").put({ key: "initialized", value: true }),
+    tx.objectStore("meta").put({ key: "schemaVersion", value: SCHEMA_VERSION }),
     tx.objectStore("meta").put({ key: "settings", value: currentSettings }),
   ]);
   await tx.done;
@@ -220,8 +261,8 @@ export async function dbExportBackupJson(): Promise<string> {
   const state = await loadDiaryState();
   return JSON.stringify(
     {
-      app: "PlateDiary",
-      version: 1,
+      app: "MakanPaDia",
+      version: 2,
       exportedAt: new Date().toISOString(),
       data: state,
     },
@@ -234,7 +275,7 @@ export async function dbImportBackupJson(rawJson: string): Promise<DiaryState> {
   const parsed = JSON.parse(rawJson);
   const data = (parsed?.data ?? parsed) as Partial<DiaryState>;
   if (!Array.isArray(data.moments) || !Array.isArray(data.companions)) {
-    throw new Error("Invalid PlateDiary backup file.");
+    throw new Error("Invalid MakanPaDia backup file.");
   }
   const nextState: DiaryState = {
     moments: data.moments,
@@ -260,6 +301,7 @@ export async function dbImportBackupJson(rawJson: string): Promise<DiaryState> {
     ...nextState.places.map((p) => tx.objectStore("places").put(p)),
     ...nextState.collections.map((col) => tx.objectStore("collections").put(col)),
     tx.objectStore("meta").put({ key: "initialized", value: true }),
+    tx.objectStore("meta").put({ key: "schemaVersion", value: SCHEMA_VERSION }),
     tx.objectStore("meta").put({ key: "settings", value: nextState.settings }),
   ]);
   await tx.done;

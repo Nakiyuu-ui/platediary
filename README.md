@@ -1,25 +1,24 @@
-# PlateDiary.
+# MakanPaDia.
 
-**Everything worth a bite.**
+**Semua sedap kome, rugi tak simpan!**
 
-A mobile-first, local-first food memory diary PWA inspired by sticker scrapbooks. Turn every food photo into a die-cut sticker organized by moments, places, and the people you ate with.
+A mobile-first, local-first food memory diary PWA in warm retro colors (`Eggshell #f4f1de`, `Burnt Peach #e07a5f`, `Twilight Indigo #3d405b`, `Muted Teal #81b29a`, `Apricot Cream #f2cc8f`), featuring **Pekat Loghat Perak** by default (plus live **BM Biasa** and **EN** switching in Settings) and a dedicated **remove.bg-grade AI food cutout studio**.
 
-## Features
+## Highlights
 
-- **Table (`/`)** — Five views synced to URL tabs:
-  - **Moment Timeline**: `LATEST MOMENT` hero card with handwritten dish labels (`Caveat`), monthly grouped vertical timeline rail, cozy/compact view toggle.
-  - **Calendar**: Month view displaying die-cut food stickers directly inside date cells with category filter pills (`All`, `Food`, `Drinks`, `Others`, `Notes`) and daily preview cards.
-  - **List**: Scannable vertical day-numbered list with quick month jump chips.
-  - **Map**: Interactive Leaflet (`OpenStreetMap`) map with cobalt visit-count pins, circular sticker pins, category filters, and bottom place preview drawers.
-  - **Companions**: Orbit bubble map surrounding a central food collage, sort tabs (`Most shared`, `Latest`, `A–Z`), and friend rows with overlapping sticker previews.
-- **Companion Detail (`/companions/[id]`)** — Centered avatar with photo upload, orbiting food stickers, `Times together / Places / Saves` stats cards, `WHERE IT STARTED`, `YOUR USUAL TOGETHER`, and one-tap `Save new Moment`.
-- **Stamps (`/stamps` & `/stamps/[id]`)** — Serrated green postage stamp regular card, one-tap stamping for unstamped spots, embedded map, warm cream circular burgundy rubber-stamp postmarks per visit, and editable place badges.
-- **Capture Flow (Camera FAB)** — Snap or upload multiple food photos, lift dishes using in-browser AI background removal (`@imgly/background-removal`) with radial crisp white die-cut borders (plus instant Fast Cutout fallback & multi-crop table picker), autocomplete places via saved spots or OpenStreetMap Nominatim, tag companions, moods, ratings, and notes.
-- **Tools (`/tools`)** — 3×3 hanging receipt clothesline with Collections, Stamps, Share Cards PNG Studio, Tags explorer, Mood diary, You, Favorites, Map, and JSON Backup/Import.
-- **You (`/you`)** — Summary hero with 3-tone blue category breakdown, interactive tap-through **Served** story recaps, and zero-API-key **Ask PlateDiary** local diary search.
-- **Share Card PNG Studio** — Export high-resolution `4:5` or `9:16` cards in Scrapbook Lavender, Cafe Receipt, or Royal Blue Story themes.
-- **EN / BM Language Toggle** — Switch between English and Bahasa Melayu live in Settings.
-- **100% Local-First PWA** — IndexedDB persistence (`idb`), installable manifest, offline service worker, zero login required, JSON export/import, Malaysian demo data with one-tap clear/restore.
+- **Upgraded AI Cutout Studio (Camera FAB)**
+  - **Interactive Draggable / Resizable Cropper (`InteractiveCropper`)**: Frame only the food/drink (excluding glasses, hands, and table clutter) on single or multi-dish photos before running AI segmentation.
+  - **Free In-Browser AI (`@imgly/background-removal` IS-Net FP16 → quint8 fallback)**: Real transparency removal with optional `remove.bg` API key support (`/api/removebg`) in Settings.
+  - **Center-Weighted Object Isolation**: 2D connected-component filtering automatically drops stray edge objects while keeping paired food items (with an instant **Objek Utama Je / Semua Objek** toggle).
+  - **Interior Pinhole Fill & BIG Auto-Crop**: Restores enclosed white rice/foam holes, crops tightly to the dish bounding box, scales it up to **84% of a 512×512 sticker canvas**, and adds a 32-step smooth white die-cut outline.
+  - **Manual Touch-Up Brush (`TouchupCanvasModal`)**: Checkerboard **Padam / Pulih** eraser/restore brush with undo stack and instant sticker rebuild.
+- **Table (`/`)**: `Momen`, `Kalendar`, `Senarai`, `Peta` (OpenStreetMap), and `Kome` (bubble orbit map).
+- **Kome Detail (`/companions/[id]`)**: Hero avatar with orbiting food stickers, stats, `MULA-MULA LEPAK`, and `PORT BIASA KOME`.
+- **Cop Port (`/stamps` & `/stamps/[id]`)**: Muted-teal postage stamp hero, one-tap place stamping, embedded map, and terracotta circular rubber postmarks.
+- **Alatan (`/tools`)**: 3×3 hanging clothesline (`Koleksi`, `Cop Port`, `Kad kongsi`, `Tag`, `Mood`, `Teman`, `Paling Sayang`, `Peta`, `Sandaran`).
+- **Teman (`/you`)**: Summary card, **Twilight Indigo `DAH HIDANG.`** interactive story cards, and local zero-key **Tanya MakanPaDia**.
+- **Share Card PNG Studio**: Export `4:5` / `9:16` cards in **Cream**, **Resit**, and **Indigo** themes with `MakanPaDia.` branding.
+- **100% Local-First PWA**: IndexedDB persistence (`idb`), automatic v2 schema migration, offline service worker (`makanpadia-v3`), and JSON export/import.
 
 ## Running Locally
 
@@ -29,13 +28,3 @@ npm run dev
 ```
 
 Open `http://localhost:3000`.
-
-## Stack
-
-- Next.js (App Router) + TypeScript
-- Tailwind CSS v4
-- Framer Motion
-- Leaflet (`OpenStreetMap` tiles)
-- `@imgly/background-removal` (in-browser WASM cutout)
-- IndexedDB via `idb`
-- Lucide Icons

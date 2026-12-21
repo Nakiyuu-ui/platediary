@@ -1,4 +1,4 @@
-const CACHE_NAME = "platediary-v2";
+const CACHE_NAME = "makanpadia-v3";
 const STATIC_ASSETS = [
   "/manifest.json",
   "/icons/icon-192.png",
@@ -26,10 +26,8 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  // Never stale-cache localhost dev assets or Next.js HMR chunks
   if (url.hostname === "localhost" || url.hostname === "127.0.0.1") return;
 
-  // Network-first for HTML/navigation and app JS; cache-first only for immutable media
   const isMedia = /\.(png|jpg|jpeg|svg|webp|woff2?)$/i.test(url.pathname);
   if (isMedia) {
     event.respondWith(

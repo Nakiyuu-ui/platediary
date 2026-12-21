@@ -11,18 +11,14 @@ import { ServedStoryModal } from "@/components/you/ServedStoryModal";
 type PeriodFilter = "all" | "year" | "month";
 
 export default function YouPage() {
-  const {
-    moments,
-    companions,
-    lang,
-    tr,
-    openSettings,
-    openSaveDetail,
-  } = useDiary();
+  const { moments, companions, lang, tr, openSettings, openSaveDetail } = useDiary();
 
   const [period, setPeriod] = useState<PeriodFilter>("all");
   const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState<{ text: string; saveIds: Array<{ mId: string; sId: string; img: string; label: string }> } | null>(null);
+  const [answer, setAnswer] = useState<{
+    text: string;
+    saveIds: Array<{ mId: string; sId: string; img: string; label: string }>;
+  } | null>(null);
   const [activeStory, setActiveStory] = useState<{
     title: string;
     subtitle: string;
@@ -44,34 +40,17 @@ export default function YouPage() {
   const firstMoment = moments[moments.length - 1];
   const totalSafe = Math.max(1, saves.length);
 
-  // Story cards matching Slide 9
   const storyCards = useMemo(() => {
     const year2026 = moments.filter((m) => m.date.startsWith("2026"));
     const dec2026 = moments.filter((m) => m.date.startsWith("2026-12"));
     const nov2026 = moments.filter((m) => m.date.startsWith("2026-11"));
     return [
-      {
-        id: "year-2026",
-        eyebrow: "YOUR YEAR",
-        title: "2026",
-        moments: year2026,
-      },
-      {
-        id: "2026-12",
-        eyebrow: "2026",
-        title: formatMonthYear("2026-12", lang).split(" ")[0],
-        moments: dec2026,
-      },
-      {
-        id: "2026-11",
-        eyebrow: "2026",
-        title: formatMonthYear("2026-11", lang).split(" ")[0],
-        moments: nov2026,
-      },
+      { id: "year-2026", eyebrow: lang === "en" ? "YOUR YEAR" : "TAHUN KOME", title: "2026", moments: year2026 },
+      { id: "2026-12", eyebrow: "2026", title: formatMonthYear("2026-12", lang).split(" ")[0], moments: dec2026 },
+      { id: "2026-11", eyebrow: "2026", title: formatMonthYear("2026-11", lang).split(" ")[0], moments: nov2026 },
     ];
   }, [moments, lang]);
 
-  // Zero-API-key local smart Ask PlateDiary engine (NO calorie queries!)
   const runLocalQuery = (raw: string) => {
     const q = raw.trim().toLowerCase();
     if (!q) return;
@@ -79,20 +58,23 @@ export default function YouPage() {
 
     const allPairs = moments.flatMap((m) => m.saves.map((s) => ({ m, s })));
 
-    // Check companion name match
     const matchedComp = companions.find((c) => q.includes(c.name.toLowerCase()));
     if (matchedComp) {
       const shared = moments.filter((m) => m.companionIds.includes(matchedComp.id));
-      const items = shared.flatMap((m) => m.saves.map((s) => ({ mId: m.id, sId: s.id, img: s.imageUrl, label: s.label }))).slice(0, 4);
+      const items = shared
+        .flatMap((m) => m.saves.map((s) => ({ mId: m.id, sId: s.id, img: s.imageUrl, label: s.label })))
+        .slice(0, 4);
       setAnswer({
-        text: `You shared ${shared.length} tables with ${matchedComp.name} across ${new Set(shared.map((m) => m.placeId)).size} places.`,
+        text:
+          lang === "prk"
+            ? `Kome dah lepak ${shared.length} kali ngan ${matchedComp.name} kat ${new Set(shared.map((m) => m.placeId)).size} port berbeza beno!`
+            : `You shared ${shared.length} tables with ${matchedComp.name} across ${new Set(shared.map((m) => m.placeId)).size} places.`,
         saveIds: items,
       });
       return;
     }
 
-    // Check "most" / "favorite" / "usual" / "spot"
-    if (q.includes("most") || q.includes("spot") || q.includes("place") || q.includes("kerap")) {
+    if (q.includes("most") || q.includes("spot") || q.includes("place") || q.includes("kerap") || q.includes("port")) {
       const counts = new Map<string, { name: string; count: number; items: typeof allPairs }>();
       for (const p of allPairs) {
         const cur = counts.get(p.m.placeId) ?? { name: p.m.placeName, count: 0, items: [] };
@@ -103,37 +85,52 @@ export default function YouPage() {
       const top = Array.from(counts.values()).sort((a, b) => b.count - a.count)[0];
       if (top) {
         setAnswer({
-          text: `Your top spot is ${top.name} with ${top.count} saved bites so far!`,
-          saveIds: top.items.slice(0, 4).map((x) => ({ mId: x.m.id, sId: x.s.id, img: x.s.imageUrl, label: x.s.label })),
+          text:
+            lang === "prk"
+              ? `Port paling kerap kome terjah ialah ${top.name} — dah ${top.count} gambo tersimpan beno!`
+              : `Your top spot is ${top.name} with ${top.count} saved bites so far!`,
+          saveIds: top.items
+            .slice(0, 4)
+            .map((x) => ({ mId: x.m.id, sId: x.s.id, img: x.s.imageUrl, label: x.s.label })),
         });
         return;
       }
     }
 
-    // Check drink/matcha/coffee
-    if (q.includes("drink") || q.includes("matcha") || q.includes("coffee") || q.includes("minum")) {
+    if (q.includes("drink") || q.includes("matcha") || q.includes("coffee") || q.includes("minum") || q.includes("ngopi")) {
       const drinks = allPairs.filter(
-        (x) => x.s.category === "drink" || x.s.label.toLowerCase().includes("matcha") || x.s.label.toLowerCase().includes("coffee")
+        (x) =>
+          x.s.category === "drink" ||
+          x.s.label.toLowerCase().includes("matcha") ||
+          x.s.label.toLowerCase().includes("latte")
       );
       setAnswer({
-        text: `You saved ${drinks.length} drinks — iced Spanish lattes and matcha oat lattes are your clear favorites.`,
-        saveIds: drinks.slice(0, 4).map((x) => ({ mId: x.m.id, sId: x.s.id, img: x.s.imageUrl, label: x.s.label })),
+        text:
+          lang === "prk"
+            ? `Mike dah simpan ${drinks.length} air sedap — spanish latte ngan matcha oat memang fav kome!`
+            : `You saved ${drinks.length} drinks so far.`,
+        saveIds: drinks
+          .slice(0, 4)
+          .map((x) => ({ mId: x.m.id, sId: x.s.id, img: x.s.imageUrl, label: x.s.label })),
       });
       return;
     }
 
-    // Check "december" / "this month" / "what did i eat"
-    if (q.includes("december") || q.includes("month") || q.includes("eat") || q.includes("makan")) {
+    if (q.includes("disember") || q.includes("december") || q.includes("bulan") || q.includes("month") || q.includes("makan")) {
       const dec = allPairs.filter((x) => x.m.date.startsWith("2026-12"));
       const placesCount = new Set(dec.map((x) => x.m.placeId)).size;
       setAnswer({
-        text: `In December you saved ${dec.length} bites across ${placesCount} spots — highlight picks include ${dec.slice(0, 3).map((x) => x.s.label).join(", ")}.`,
-        saveIds: dec.slice(0, 4).map((x) => ({ mId: x.m.id, sId: x.s.id, img: x.s.imageUrl, label: x.s.label })),
+        text:
+          lang === "prk"
+            ? `Bulan Disember ni kome balun ${dec.length} gambo kat ${placesCount} port — antaranya ${dec.slice(0, 3).map((x) => x.s.label).join(", ")}.`
+            : `In December you saved ${dec.length} bites across ${placesCount} spots.`,
+        saveIds: dec
+          .slice(0, 4)
+          .map((x) => ({ mId: x.m.id, sId: x.s.id, img: x.s.imageUrl, label: x.s.label })),
       });
       return;
     }
 
-    // Keyword search fallback across labels, notes, places, tags
     const matches = allPairs.filter(
       (x) =>
         x.s.label.toLowerCase().includes(q) ||
@@ -143,44 +140,66 @@ export default function YouPage() {
     );
     if (matches.length > 0) {
       setAnswer({
-        text: `Found ${matches.length} saved memories matching "${raw}".`,
-        saveIds: matches.slice(0, 4).map((x) => ({ mId: x.m.id, sId: x.s.id, img: x.s.imageUrl, label: x.s.label })),
+        text:
+          lang === "prk"
+            ? `Jumpa ${matches.length} kenangan pasal "${raw}" yob!`
+            : `Found ${matches.length} saved memories matching "${raw}".`,
+        saveIds: matches
+          .slice(0, 4)
+          .map((x) => ({ mId: x.m.id, sId: x.s.id, img: x.s.imageUrl, label: x.s.label })),
       });
     } else {
       setAnswer({
-        text: `No direct match for "${raw}" yet — try asking about Aisyah, December, matcha, or your most visited spot.`,
-        saveIds: allPairs.slice(0, 3).map((x) => ({ mId: x.m.id, sId: x.s.id, img: x.s.imageUrl, label: x.s.label })),
+        text:
+          lang === "prk"
+            ? `Takde jumpa "${raw}" lagi yob — terai tanya pasal Aisyah, matcha, atau port paling kerap kome pergi.`
+            : `No match for "${raw}" yet.`,
+        saveIds: allPairs
+          .slice(0, 3)
+          .map((x) => ({ mId: x.m.id, sId: x.s.id, img: x.s.imageUrl, label: x.s.label })),
       });
     }
   };
 
-  const quickPrompts = [
-    lang === "ms" ? "Apa saya makan bulan ini?" : "What did I eat this month?",
-    lang === "ms" ? "Tempat paling kerap pergi?" : "Which spot did I visit most?",
-    lang === "ms" ? "Momen bersama Aisyah" : "Show my memories with Aisyah",
-  ];
+  const quickPrompts =
+    lang === "prk"
+      ? [
+          "Apa kome makan bulan ni?",
+          "Port mana paling kerap terjah?",
+          "Lepak ngan Aisyah",
+        ]
+      : lang === "ms"
+        ? [
+            "Apa saya makan bulan ini?",
+            "Tempat paling kerap pergi?",
+            "Momen bersama Aisyah",
+          ]
+        : [
+            "What did I eat this month?",
+            "Which spot did I visit most?",
+            "Show my memories with Aisyah",
+          ];
 
   return (
     <div className="px-4 pt-6 pb-8 space-y-5">
       <header className="flex items-start justify-between gap-2">
         <div>
-          <h1 className="text-[30px] font-extrabold tracking-[-0.03em] text-[#17203A] leading-tight">
+          <h1 className="text-[30px] font-extrabold tracking-[-0.03em] text-[#3D405B] leading-tight">
             {tr("youTitle")}
           </h1>
-          <p className="text-[13px] text-[#66708A] mt-0.5">{tr("youSubtitle")}</p>
+          <p className="text-[13px] text-[#6D708A] mt-0.5">{tr("youSubtitle")}</p>
         </div>
         <button
           type="button"
           onClick={openSettings}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-[#17203A] text-[12px] font-bold shadow-sm cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#FFFDF7] text-[#3D405B] text-[12px] font-bold shadow-sm cursor-pointer"
         >
-          <Settings className="w-3.5 h-3.5 text-[#2D4BA6]" />
+          <Settings className="w-3.5 h-3.5 text-[#E07A5F]" />
           {tr("arrange")}
         </button>
       </header>
 
-      {/* Time filter pills */}
-      <div className="bg-[#E8EAF6] rounded-full p-1 inline-flex items-center gap-1">
+      <div className="bg-[#EAE4CE] rounded-full p-1 inline-flex items-center gap-1">
         {(
           [
             ["all", tr("allTime")],
@@ -194,7 +213,7 @@ export default function YouPage() {
             onClick={() => setPeriod(p)}
             className={cn(
               "px-3.5 py-1.5 rounded-full text-[11.5px] font-bold transition-all cursor-pointer",
-              period === p ? "bg-white text-[#2D4BA6] shadow-sm" : "text-[#66708A]"
+              period === p ? "bg-[#FFFDF7] text-[#E07A5F] shadow-sm" : "text-[#6D708A]"
             )}
           >
             {label}
@@ -205,23 +224,22 @@ export default function YouPage() {
       {/* Summary Hero Card */}
       <section className="pd-card p-5 relative overflow-hidden">
         <div className="relative z-10 max-w-[68%]">
-          <p className="text-[10px] font-extrabold tracking-[0.12em] text-[#2D4BA6] uppercase">
-            {firstMoment ? tr("since", { date: formatMonthShort(firstMoment.date) }) : "PLATEDIARY"}
+          <p className="text-[10px] font-extrabold tracking-[0.12em] text-[#E07A5F] uppercase">
+            {firstMoment ? tr("since", { date: formatMonthShort(firstMoment.date, lang) }) : "MAKANPADIA."}
           </p>
           <div className="mt-1">
-            <span className="text-[36px] font-extrabold tracking-[-0.03em] text-[#17203A] leading-none">
+            <span className="text-[36px] font-extrabold tracking-[-0.03em] text-[#3D405B] leading-none">
               {saves.length}
             </span>
-            <span className="ml-1.5 text-[12px] font-extrabold tracking-[0.08em] text-[#66708A] uppercase">
+            <span className="ml-1.5 text-[12px] font-extrabold tracking-[0.08em] text-[#6D708A] uppercase">
               {tr("saves")}
             </span>
           </div>
-          <p className="text-[12px] font-bold text-[#66708A] mt-1">
+          <p className="text-[12px] font-bold text-[#6D708A] mt-1">
             {filteredMoments.length} {tr("moments")} · {placeCount} {tr("places").toLowerCase()}
           </p>
         </div>
 
-        {/* Layered floating drink stickers on right */}
         {saves.length > 0 && (
           <div className="absolute -right-2 top-3 flex items-center -space-x-7 pointer-events-none">
             {saves.slice(0, 2).map((s, i) => (
@@ -230,43 +248,43 @@ export default function YouPage() {
           </div>
         )}
 
-        {/* 3-tone blue segmented bar */}
+        {/* 3-tone warm retro category bar */}
         <div className="mt-5 relative z-10">
-          <div className="w-full h-3 rounded-full bg-[#ECEFFB] overflow-hidden flex">
+          <div className="w-full h-3 rounded-full bg-[#ECE6CE] overflow-hidden flex">
             {foodCount > 0 && (
-              <div style={{ width: `${(foodCount / totalSafe) * 100}%` }} className="bg-[#2D4BA6] h-full" />
+              <div style={{ width: `${(foodCount / totalSafe) * 100}%` }} className="bg-[#E07A5F] h-full" />
             )}
             {drinkCount > 0 && (
-              <div style={{ width: `${(drinkCount / totalSafe) * 100}%` }} className="bg-[#5D7FD6] h-full" />
+              <div style={{ width: `${(drinkCount / totalSafe) * 100}%` }} className="bg-[#81B29A] h-full" />
             )}
             {otherCount > 0 && (
-              <div style={{ width: `${(otherCount / totalSafe) * 100}%` }} className="bg-[#A5BAEE] h-full" />
+              <div style={{ width: `${(otherCount / totalSafe) * 100}%` }} className="bg-[#F2CC8F] h-full" />
             )}
           </div>
-          <div className="flex items-center gap-4 mt-2.5 text-[11px] font-semibold text-[#525E7A]">
+          <div className="flex items-center gap-4 mt-2.5 text-[11px] font-semibold text-[#575A76]">
             <span className="flex items-center gap-1.5">
-              <i className="w-2.5 h-2.5 rounded-full bg-[#2D4BA6] inline-block" />
+              <i className="w-2.5 h-2.5 rounded-full bg-[#E07A5F] inline-block" />
               {foodCount} {tr("food")}
             </span>
             <span className="flex items-center gap-1.5">
-              <i className="w-2.5 h-2.5 rounded-full bg-[#5D7FD6] inline-block" />
+              <i className="w-2.5 h-2.5 rounded-full bg-[#81B29A] inline-block" />
               {drinkCount} {tr("drinks")}
             </span>
             <span className="flex items-center gap-1.5">
-              <i className="w-2.5 h-2.5 rounded-full bg-[#A5BAEE] inline-block" />
+              <i className="w-2.5 h-2.5 rounded-full bg-[#F2CC8F] inline-block" />
               {otherCount} {tr("others")}
             </span>
           </div>
         </div>
       </section>
 
-      {/* SERVED Story Cards */}
+      {/* Twilight Indigo DAH HIDANG Story Cards */}
       <section className="space-y-2.5">
         <div>
-          <p className="text-[10.5px] font-extrabold tracking-[0.12em] text-[#2D4BA6] uppercase">
+          <p className="text-[10.5px] font-extrabold tracking-[0.12em] text-[#E07A5F] uppercase">
             {tr("servedTitle")}
           </p>
-          <p className="text-[12px] text-[#66708A]">{tr("servedSubtitle")}</p>
+          <p className="text-[12px] text-[#6D708A]">{tr("servedSubtitle")}</p>
         </div>
 
         <div className="grid grid-cols-3 gap-2.5">
@@ -285,10 +303,10 @@ export default function YouPage() {
                     momentIds: card.moments.map((m) => m.id),
                   })
                 }
-                className="h-[172px] rounded-[20px] bg-gradient-to-b from-[#2D4BA6] to-[#172863] text-white p-3 flex flex-col justify-between text-left shadow-[0_12px_24px_-10px_rgba(45,75,166,0.52)] relative overflow-hidden cursor-pointer"
+                className="h-[172px] rounded-[20px] bg-gradient-to-b from-[#3D405B] to-[#26283B] text-white p-3 flex flex-col justify-between text-left shadow-[0_12px_24px_-10px_rgba(61,64,91,0.52)] relative overflow-hidden cursor-pointer"
               >
                 <div className="flex gap-1">
-                  <span className="h-0.5 flex-1 bg-white/75 rounded-full" />
+                  <span className="h-0.5 flex-1 bg-[#F2CC8F] rounded-full" />
                   <span className="h-0.5 flex-1 bg-white/30 rounded-full" />
                   <span className="h-0.5 flex-1 bg-white/30 rounded-full" />
                 </div>
@@ -300,14 +318,14 @@ export default function YouPage() {
                 </div>
 
                 <div className="leading-none">
-                  <span className="text-[8px] font-bold tracking-[0.14em] text-[#C2D4FF] block">
+                  <span className="text-[8px] font-bold tracking-[0.14em] text-[#F2CC8F] block">
                     {card.eyebrow}
                   </span>
-                  <span className="text-[16px] font-extrabold block mt-0.5 truncate">
+                  <span className="text-[15px] font-extrabold block mt-0.5 truncate">
                     {card.title}
                   </span>
-                  <span className="font-hand text-[17px] text-[#FFDFA3] leading-none block">
-                    served.
+                  <span className="font-hand text-[17px] text-[#E07A5F] leading-none block">
+                    {lang === "en" ? "served." : "dah hidang."}
                   </span>
                 </div>
               </motion.button>
@@ -316,9 +334,9 @@ export default function YouPage() {
         </div>
       </section>
 
-      {/* ASK PLATEDIARY (local zero-key search engine) */}
+      {/* Ask MakanPaDia */}
       <section className="pd-card p-4 space-y-3">
-        <p className="text-[10px] font-extrabold tracking-[0.12em] text-[#2D4BA6] uppercase flex items-center gap-1.5">
+        <p className="text-[10px] font-extrabold tracking-[0.12em] text-[#E07A5F] uppercase flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5" />
           {tr("askTitle")}
         </p>
@@ -335,12 +353,12 @@ export default function YouPage() {
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             placeholder={tr("askPlaceholder")}
-            className="flex-1 px-4 py-2.5 rounded-full bg-[#F4F5FC] text-[13px] outline-none focus:ring-2 focus:ring-[#2D4BA6]/30"
+            className="flex-1 px-4 py-2.5 rounded-full bg-[#F4F1DE] text-[13px] text-[#3D405B] outline-none focus:ring-2 focus:ring-[#E07A5F]/35"
           />
           <button
             type="submit"
-            aria-label="Ask PlateDiary"
-            className="w-10 h-10 rounded-full bg-[#2D4BA6] text-white flex items-center justify-center shrink-0 shadow-md cursor-pointer"
+            aria-label="Ask MakanPaDia"
+            className="w-10 h-10 rounded-full bg-[#E07A5F] text-white flex items-center justify-center shrink-0 shadow-md cursor-pointer"
           >
             <ArrowRight className="w-4 h-4" />
           </button>
@@ -352,9 +370,9 @@ export default function YouPage() {
               key={qp}
               type="button"
               onClick={() => runLocalQuery(qp)}
-              className="w-full text-left text-[12px] font-semibold text-[#525E7A] hover:text-[#2D4BA6] flex items-center gap-1.5 py-1 cursor-pointer"
+              className="w-full text-left text-[12px] font-semibold text-[#575A76] hover:text-[#E07A5F] flex items-center gap-1.5 py-1 cursor-pointer"
             >
-              <span className="text-[#2D4BA6]">→</span>
+              <span className="text-[#E07A5F]">→</span>
               <span>{qp}</span>
             </button>
           ))}
@@ -368,7 +386,7 @@ export default function YouPage() {
               exit={{ opacity: 0 }}
               className="pd-tray p-3.5 space-y-2.5"
             >
-              <p className="text-[12.5px] font-semibold text-[#17203A] leading-snug">
+              <p className="text-[12.5px] font-semibold text-[#3D405B] leading-snug">
                 {answer.text}
               </p>
               {answer.saveIds.length > 0 && (

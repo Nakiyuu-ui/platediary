@@ -37,13 +37,13 @@ export default function StampsPage() {
   return (
     <div className="px-4 pt-6 pb-8 space-y-4">
       <header>
-        <p className="text-[10.5px] font-extrabold tracking-[0.12em] text-[#2D4BA6] uppercase">
+        <p className="text-[10.5px] font-extrabold tracking-[0.12em] text-[#E07A5F] uppercase">
           {tr("stampsHeaderStats", { total: stamped.length, newYear: stamped.length })}
         </p>
-        <h1 className="text-[30px] font-extrabold tracking-[-0.03em] text-[#17203A] leading-tight mt-0.5">
+        <h1 className="text-[30px] font-extrabold tracking-[-0.03em] text-[#3D405B] leading-tight mt-0.5">
           {tr("stampsTitle")}
         </h1>
-        <p className="text-[13px] text-[#66708A] leading-snug mt-1">
+        <p className="text-[13px] text-[#6D708A] leading-snug mt-1">
           {tr("stampsSubtitle")}
         </p>
       </header>
@@ -53,22 +53,22 @@ export default function StampsPage() {
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
-          className="w-full pd-card-sm p-3.5 flex items-center justify-between gap-3 text-left border border-[#2D4BA6]/12 hover:bg-[#FAFBFD] cursor-pointer"
+          className="w-full pd-card-sm p-3.5 flex items-center justify-between gap-3 text-left border border-[#E07A5F]/12 hover:bg-[#FCF8EC] cursor-pointer"
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-9 h-9 rounded-2xl bg-[#E8EEFC] text-[#2D4BA6] flex items-center justify-center shrink-0">
+            <span className="w-9 h-9 rounded-2xl bg-[#FDECE6] text-[#E07A5F] flex items-center justify-center shrink-0">
               <Stamp className="w-4 h-4" strokeWidth={2.2} />
             </span>
             <div className="min-w-0">
-              <p className="text-[13px] font-extrabold text-[#17203A]">
+              <p className="text-[13px] font-extrabold text-[#3D405B]">
                 {tr("unstampedBanner", { count: unstampedMoments.length })}
               </p>
-              <p className="text-[11px] font-medium text-[#2D4BA6]">
+              <p className="text-[11px] font-medium text-[#E07A5F]">
                 {tr("unstampedCta")}
               </p>
             </div>
           </div>
-          <ChevronRight className="w-4 h-4 text-[#2D4BA6] shrink-0" />
+          <ChevronRight className="w-4 h-4 text-[#E07A5F] shrink-0" />
         </button>
       )}
 
@@ -76,7 +76,7 @@ export default function StampsPage() {
       {regular && (
         <Link
           href={`/stamps/${regular.place.id}`}
-          className="block rounded-[26px] p-4 bg-gradient-to-br from-[#ECEFFD] via-[#F4F5FE] to-[#E9EEF9] shadow-[0_10px_28px_-12px_rgba(45,75,166,0.22)] border border-white"
+          className="block rounded-[26px] p-4 bg-gradient-to-br from-[#FAF2DC] via-[#FFFDF7] to-[#F2E9CF] shadow-[0_10px_28px_-12px_rgba(61,64,91,0.22)] border border-white"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3.5 min-w-0">
@@ -100,13 +100,13 @@ export default function StampsPage() {
               </div>
 
               <div className="min-w-0">
-                <p className="text-[10px] font-extrabold tracking-[0.12em] text-[#2D4BA6] uppercase">
+                <p className="text-[10px] font-extrabold tracking-[0.12em] text-[#E07A5F] uppercase">
                   {tr("yourRegular")}
                 </p>
-                <h2 className="text-[18px] font-extrabold text-[#17203A] leading-tight mt-0.5 truncate">
+                <h2 className="text-[18px] font-extrabold text-[#3D405B] leading-tight mt-0.5 truncate">
                   {regular.place.name}
                 </h2>
-                <p className="text-[11.5px] font-medium text-[#66708A] mt-0.5">
+                <p className="text-[11.5px] font-medium text-[#6D708A] mt-0.5">
                   {regular.visits.length} {tr("visits").toLowerCase()} ·{" "}
                   {tr("since", { date: formatMonthShort(regular.place.firstVisited) }).toLowerCase()}
                 </p>
@@ -117,7 +117,7 @@ export default function StampsPage() {
                 </div>
               </div>
             </div>
-            <ChevronRight className="w-4 h-4 text-[#2D4BA6] shrink-0 mt-1" />
+            <ChevronRight className="w-4 h-4 text-[#E07A5F] shrink-0 mt-1" />
           </div>
         </Link>
       )}
@@ -125,16 +125,16 @@ export default function StampsPage() {
       {/* 3 Stat Cards */}
       <section className="grid grid-cols-3 gap-2.5">
         <div className="pd-card-sm p-3.5 text-center">
-          <div className="text-[22px] font-extrabold text-[#17203A] leading-none">{totalVisits}</div>
-          <div className="text-[10.5px] font-semibold text-[#66708A] mt-1">{tr("visits")}</div>
+          <div className="text-[22px] font-extrabold text-[#3D405B] leading-none">{totalVisits}</div>
+          <div className="text-[10.5px] font-semibold text-[#6D708A] mt-1">{tr("visits")}</div>
         </div>
         <div className="pd-card-sm p-3.5 text-center">
-          <div className="text-[22px] font-extrabold text-[#2D4BA6] leading-none">{regularsCount}</div>
-          <div className="text-[10.5px] font-semibold text-[#66708A] mt-1">{tr("regulars")}</div>
+          <div className="text-[22px] font-extrabold text-[#E07A5F] leading-none">{regularsCount}</div>
+          <div className="text-[10.5px] font-semibold text-[#6D708A] mt-1">{tr("regulars")}</div>
         </div>
         <div className="pd-card-sm p-3.5 text-center">
-          <div className="text-[22px] font-extrabold text-[#17203A] leading-none">{triedOnceCount}</div>
-          <div className="text-[10.5px] font-semibold text-[#66708A] mt-1">{tr("triedOnce")}</div>
+          <div className="text-[22px] font-extrabold text-[#3D405B] leading-none">{triedOnceCount}</div>
+          <div className="text-[10.5px] font-semibold text-[#6D708A] mt-1">{tr("triedOnce")}</div>
         </div>
       </section>
 
@@ -144,18 +144,18 @@ export default function StampsPage() {
           <div className="flex items-center gap-3 min-w-0">
             <PlaceBadge initials={newest.place.initials} color={newest.place.color} size={40} />
             <div className="min-w-0">
-              <p className="text-[9.5px] font-extrabold tracking-[0.12em] text-[#2D4BA6] uppercase">
+              <p className="text-[9.5px] font-extrabold tracking-[0.12em] text-[#E07A5F] uppercase">
                 {tr("newestStamp")}
               </p>
-              <h3 className="text-[15px] font-extrabold text-[#17203A] truncate">
+              <h3 className="text-[15px] font-extrabold text-[#3D405B] truncate">
                 {newest.place.name}
               </h3>
-              <p className="text-[11px] text-[#66708A] truncate">
+              <p className="text-[11px] text-[#6D708A] truncate">
                 {formatShortDate(newest.latestDate, lang)} · {newest.place.category}
               </p>
             </div>
           </div>
-          <ChevronRight className="w-4 h-4 text-[#9AA4BE] shrink-0" />
+          <ChevronRight className="w-4 h-4 text-[#9193A8] shrink-0" />
         </Link>
       )}
 
@@ -163,13 +163,13 @@ export default function StampsPage() {
       <section className="pd-card p-3 space-y-2.5">
         <MapView embedded heightClass="h-[190px]" />
         <div className="flex items-center justify-between px-1">
-          <span className="text-[11.5px] font-semibold text-[#66708A] flex items-center gap-1">
-            <MapPin className="w-3.5 h-3.5 text-[#2D4BA6]" />
+          <span className="text-[11.5px] font-semibold text-[#6D708A] flex items-center gap-1">
+            <MapPin className="w-3.5 h-3.5 text-[#E07A5F]" />
             Klang Valley · {places.length} spots
           </span>
           <Link
             href="/?tab=map"
-            className="px-3 py-1 rounded-full bg-[#E8EEFC] text-[#2D4BA6] text-[11px] font-bold hover:bg-[#DCE6FB]"
+            className="px-3 py-1 rounded-full bg-[#FDECE6] text-[#E07A5F] text-[11px] font-bold hover:bg-[#F9DDD3]"
           >
             {tr("enlargeMap")}
           </Link>
@@ -178,7 +178,7 @@ export default function StampsPage() {
 
       {/* All Stamps Grid */}
       <section className="space-y-2.5">
-        <p className="text-[10.5px] font-extrabold tracking-[0.12em] text-[#66708A] uppercase px-1">
+        <p className="text-[10.5px] font-extrabold tracking-[0.12em] text-[#6D708A] uppercase px-1">
           {tr("allStamps")}
         </p>
         <div className="grid grid-cols-2 gap-2.5">
@@ -191,11 +191,11 @@ export default function StampsPage() {
               <div className="flex items-center gap-2">
                 <PlaceBadge initials={place.initials} color={place.color} size={30} />
                 <div className="min-w-0">
-                  <p className="text-[12.5px] font-extrabold text-[#17203A] truncate">
+                  <p className="text-[12.5px] font-extrabold text-[#3D405B] truncate">
                     {place.name}
                   </p>
-                  <p className="text-[10px] font-semibold text-[#8A94AF]">
-                    {visits.length} {visits.length === 1 ? "visit" : "visits"}
+                  <p className="text-[10px] font-semibold text-[#7F8199]">
+                    {visits.length} {tr("visits").toLowerCase()}
                   </p>
                 </div>
               </div>
@@ -218,22 +218,22 @@ export default function StampsPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-[#17203A]/40 backdrop-blur-[2px] flex items-end justify-center p-4"
+            className="fixed inset-0 z-50 bg-[#3D405B]/40 backdrop-blur-[2px] flex items-end justify-center p-4"
           >
             <motion.div
               initial={{ y: 40, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 40, opacity: 0 }}
-              className="w-full max-w-[398px] bg-white rounded-[26px] p-5 shadow-2xl space-y-3"
+              className="w-full max-w-[398px] bg-[#FFFDF7] rounded-[26px] p-5 shadow-2xl space-y-3"
             >
               <div className="flex items-center justify-between">
-                <h3 className="text-[17px] font-extrabold text-[#17203A]">
+                <h3 className="text-[17px] font-extrabold text-[#3D405B]">
                   {tr("unstampedCta")}
                 </h3>
                 <button
                   type="button"
                   onClick={() => setDrawerOpen(false)}
-                  className="w-8 h-8 rounded-full bg-[#F1F3FB] flex items-center justify-center text-[#66708A] cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-[#F4EFDC] flex items-center justify-center text-[#6D708A] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -242,15 +242,15 @@ export default function StampsPage() {
                 {unstampedPlaces.map(({ place, visits }) => (
                   <div
                     key={place.id}
-                    className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-[#F4F5FC]"
+                    className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-[#F4F1DE]"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <PlaceBadge initials={place.initials} color={place.color} size={32} />
                       <div className="min-w-0">
-                        <p className="text-[13px] font-extrabold text-[#17203A] truncate">
+                        <p className="text-[13px] font-extrabold text-[#3D405B] truncate">
                           {place.name}
                         </p>
-                        <p className="text-[11px] text-[#66708A]">{visits.length} moments</p>
+                        <p className="text-[11px] text-[#6D708A]">{visits.length} lepak</p>
                       </div>
                     </div>
                     <button
@@ -259,9 +259,9 @@ export default function StampsPage() {
                         await stampPlace(place.id);
                         if (unstampedPlaces.length <= 1) setDrawerOpen(false);
                       }}
-                      className="px-3.5 py-1.5 rounded-full bg-[#2D4BA6] text-white text-[11.5px] font-bold cursor-pointer shrink-0"
+                      className="px-3.5 py-1.5 rounded-full bg-[#E07A5F] text-white text-[11.5px] font-bold cursor-pointer shrink-0"
                     >
-                      Stamp
+                      Cop!
                     </button>
                   </div>
                 ))}
