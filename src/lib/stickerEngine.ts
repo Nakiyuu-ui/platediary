@@ -442,13 +442,34 @@ export async function extractRawCutout(
     return { rawCutoutUrl, sourceCropUrl, engine: "fast_subject" };
   }
 
-  // 1) Optional remove.bg API when user provides key in Settings
-  if (options.removeBgApiKey?.trim()) {
+  // 1) Poof AI API (BYOK in Settings OR server-side POOF_API_KEY env var)
+  let usePoof = Boolean(options.removeBgApiKey?.trim());
+  if (!usePoof && typeof window !== "undefined") {
     try {
-      options.onProgress?.("Tengah hantar ke remove.bg...", 0.35);
+      const cached = (window as Window & { __pdPoofConfigured?: boolean }).__pdPoofConfigured;
+      if (typeof cached === "boolean") {
+        usePoof = cached;
+      } else {
+        const cfgRes = await fetch("/api/removebg", { method: "GET", cache: "no-store" });
+        if (cfgRes.ok) {
+          const cfg = (await cfgRes.json()) as { configured?: boolean };
+          usePoof = Boolean(cfg.configured);
+          (window as Window & { __pdPoofConfigured?: boolean }).__pdPoofConfigured = usePoof;
+        }
+      }
+    } catch {
+      usePoof = false;
+    }
+  }
+
+  if (usePoof) {
+    try {
+      options.onProgress?.("Tengah hantar ke Poof AI...", 0.35);
       const fd = new FormData();
       fd.append("image_file", preparedBlob, "dish.jpg");
-      fd.append("api_key", options.removeBgApiKey.trim());
+      if (options.removeBgApiKey?.trim()) {
+        fd.append("api_key", options.removeBgApiKey.trim());
+      }
       const res = await fetch("/api/removebg", { method: "POST", body: fd });
       if (res.ok) {
         const outBlob = await res.blob();

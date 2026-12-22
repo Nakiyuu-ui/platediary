@@ -481,7 +481,7 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
 
   const engineBadge = (e: DraftSticker["engine"]) =>
     e === "removebg"
-      ? "remove.bg"
+      ? "Poof AI"
       : e === "fast_subject"
         ? "Kilat"
         : e === "color_fallback"

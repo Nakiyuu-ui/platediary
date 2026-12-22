@@ -244,7 +244,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           })}
         </div>
 
-        {/* Optional remove.bg API Key (stays strictly in browser memory) */}
+        {/* Optional Poof AI API Key (stays strictly in browser memory) */}
         <div className="rounded-2xl bg-[#FAF4E4] border border-[#E6D8B8] p-3 space-y-2">
           <button
             type="button"
@@ -252,29 +252,29 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             className="w-full flex items-center justify-between text-[12px] font-extrabold text-[#3D405B] cursor-pointer"
           >
             <span className="flex items-center gap-1.5">
-              <KeyRound className="w-3.5 h-3.5 text-[#E07A5F]" />
-              remove.bg API Key (Pilihan)
+              <KeyRound className="w-3.5 h-3.5 text-[#A8452D]" />
+              Poof AI API Key (Pilihan)
             </span>
             <ChevronDown className={cn("w-4 h-4 transition-transform", showApiKey && "rotate-180")} />
           </button>
           {showApiKey && (
             <div className="space-y-2 pt-1">
-              <p className="text-[10.5px] text-[#6D708A]">
-                Kosongkan untuk guna potongan AI percuma automatik. Key ni hanya kekal sementara dalam sesi pelayar mike.
+              <p className="text-[10.5px] text-[#575A76]">
+                100 gambo/bulan percuma di poof.bg. Kosongkan untuk guna key server atau potongan AI percuma dalam app. Key ni kekal sementara dalam sesi pelayar mike je.
               </p>
               <div className="flex gap-1.5">
                 <input
                   type="password"
                   value={apiDraft}
                   onChange={(e) => setApiDraft(e.target.value)}
-                  placeholder="API Key remove.bg..."
+                  placeholder="API Key Poof (poof.bg)..."
                   className="flex-1 px-3 py-1.5 rounded-xl bg-[#FFFDF7] text-[12px] outline-none border border-[#E6DFC5]"
                 />
                 <button
                   type="button"
                   onClick={async () => {
                     await updateSettings({ removeBgApiKey: apiDraft.trim() });
-                    showToast(apiDraft.trim() ? "Key dipakai untuk sesi ni!" : "Guna AI percuma balik.");
+                    showToast(apiDraft.trim() ? "Key Poof dipakai untuk sesi ni!" : "Guna server / AI percuma balik.");
                   }}
                   className="px-3 rounded-xl bg-[#3F735B] text-white text-[11px] font-bold cursor-pointer"
                 >
