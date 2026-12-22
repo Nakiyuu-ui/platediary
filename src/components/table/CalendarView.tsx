@@ -13,6 +13,7 @@ import {
   todayLocalDate,
 } from "@/lib/utils";
 import { sumDateCalories, formatKcal } from "@/lib/calories";
+import { useCalorieTracking } from "@/hooks/useCalorieTracking";
 import { StickerImg, isSquarePhoto } from "@/components/ui/StickerImg";
 import { PlaceBadge } from "@/components/ui/PlaceBadge";
 
@@ -20,6 +21,7 @@ type CalFilter = "all" | SaveCategory | "notes";
 
 export function CalendarView() {
   const { moments, lang, tr, openMomentDetail, openSaveDetail } = useDiary();
+  const calorieOn = useCalorieTracking();
   const [filter, setFilter] = useState<CalFilter>("all");
   // Default to December 2026 (where latest demo moments sit) or current month if user cleared data
   const initialYM = moments[0]?.date.slice(0, 7) ?? todayLocalDate().slice(0, 7);
@@ -97,7 +99,7 @@ export function CalendarView() {
               type="button"
               onClick={() => setFilter(p.id)}
               className={cn(
-                "px-3.5 py-1.5 rounded-full text-[12px] font-bold transition-all shrink-0 cursor-pointer",
+                "px-3.5 py-1.5 rounded-full text-[12px] font-bold transition-colors shrink-0 cursor-pointer",
                 active
                   ? "bg-[#E07A5F] text-white shadow-[0_4px_12px_-3px_rgba(61,64,91,0.45)]"
                   : "bg-[#FFFDF7] text-[#575A76] hover:text-[#3D405B] shadow-sm"
@@ -168,7 +170,7 @@ export function CalendarView() {
                 type="button"
                 onClick={() => setSelectedDay(cell.date!)}
                 className={cn(
-                  "h-[56px] rounded-2xl flex flex-col items-center justify-start pt-1 relative transition-all cursor-pointer",
+                  "h-[56px] rounded-2xl flex flex-col items-center justify-start pt-1 relative transition-colors cursor-pointer",
                   isSelected
                     ? "bg-[#FDECE6] ring-2 ring-[#E07A5F]/45"
                     : "hover:bg-[#F5F6FC]"
@@ -226,6 +228,7 @@ export function CalendarView() {
           <span className="text-[11px] font-medium text-[#6D708A] tabular-nums">
             {selectedMoments.reduce((n, m) => n + m.saves.length, 0)} {tr("saves")}
             {(() => {
+              if (!calorieOn) return null;
               const dayKcal = sumDateCalories(moments, selectedDay);
               return dayKcal > 0 ? ` · ${formatKcal(dayKcal)}` : "";
             })()}

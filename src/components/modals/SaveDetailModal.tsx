@@ -6,6 +6,7 @@ import { Check, Flame, X } from "lucide-react";
 import { useDiary } from "@/context/DiaryContext";
 import type { SaveCategory } from "@/lib/types";
 import { DISH_CALORIE_PRESETS } from "@/lib/calories";
+import { useCalorieTracking } from "@/hooks/useCalorieTracking";
 import { cn } from "@/lib/utils";
 import { StickerImg } from "@/components/ui/StickerImg";
 
@@ -27,6 +28,7 @@ export function SaveDetailModal({
     toggleSaveInCollection,
     showToast,
   } = useDiary();
+  const calorieOn = useCalorieTracking();
 
   const moment = moments.find((m) => m.id === momentId);
   const save = moment?.saves.find((s) => s.id === saveId);
@@ -82,6 +84,7 @@ export function SaveDetailModal({
           <button
             type="button"
             onClick={onClose}
+            aria-label={tr("close")}
             className="w-8 h-8 rounded-full bg-[#F4EFDC] flex items-center justify-center text-[#575A76] cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -97,6 +100,7 @@ export function SaveDetailModal({
             type="text"
             value={label}
             onChange={(e) => setLabel(e.target.value)}
+            aria-label={lang === "en" ? "Dish name" : "Nama hidangan"}
             className="w-full px-4 py-2.5 rounded-2xl bg-[#F4F1DE] text-[14px] font-bold text-[#3D405B] outline-none"
           />
 
@@ -116,46 +120,50 @@ export function SaveDetailModal({
             ))}
           </div>
 
-          {/* Calorie editor */}
-          <div className="rounded-2xl bg-[#FAF5E6] p-3 space-y-2">
-            <label className="text-[10.5px] font-extrabold text-[#3F735B] uppercase tracking-wider flex items-center gap-1">
-              <Flame className="w-3.5 h-3.5" />
-              {lang === "en" ? "Calories (kcal)" : "Kalori (kcal)"}
-            </label>
-            <input
-              type="number"
-              min={0}
-              max={10000}
-              step={10}
-              value={caloriesText}
-              onChange={(e) => setCaloriesText(e.target.value)}
-              placeholder={lang === "en" ? "e.g. 520" : "cth: 520"}
-              className="w-full px-3.5 py-2 rounded-xl bg-[#FFFDF7] text-[13px] font-bold text-[#3D405B] outline-none border border-[#E6DFC5] tabular-nums"
-            />
-            <div className="flex flex-wrap gap-1.5">
-              {DISH_CALORIE_PRESETS.map((kcal) => (
-                <button
-                  key={kcal}
-                  type="button"
-                  data-haptic="light"
-                  onClick={() => setCaloriesText(String(kcal))}
-                  className={cn(
-                    "px-2.5 py-1 rounded-full text-[10.5px] font-bold tabular-nums cursor-pointer",
-                    caloriesText === String(kcal)
-                      ? "bg-[#3F735B] text-white"
-                      : "bg-[#FFFDF7] text-[#3D405B] border border-[#E6DFC5]"
-                  )}
-                >
-                  {kcal} kcal
-                </button>
-              ))}
+          {/* Calorie editor (opt-in via Settings) */}
+          {calorieOn && (
+            <div className="rounded-2xl bg-[#FAF5E6] p-3 space-y-2">
+              <label className="text-[10.5px] font-extrabold text-[#3F735B] uppercase tracking-wider flex items-center gap-1">
+                <Flame className="w-3.5 h-3.5" />
+                {lang === "en" ? "Calories (kcal)" : "Kalori (kcal)"}
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={10000}
+                step={10}
+                value={caloriesText}
+                onChange={(e) => setCaloriesText(e.target.value)}
+                aria-label={lang === "en" ? "Calories (kcal)" : "Kalori (kcal)"}
+                placeholder={lang === "en" ? "e.g. 520" : "cth: 520"}
+                className="w-full px-3.5 py-2 rounded-xl bg-[#FFFDF7] text-[13px] font-bold text-[#3D405B] outline-none border border-[#E6DFC5] tabular-nums"
+              />
+              <div className="flex flex-wrap gap-1.5">
+                {DISH_CALORIE_PRESETS.map((kcal) => (
+                  <button
+                    key={kcal}
+                    type="button"
+                    data-haptic="light"
+                    onClick={() => setCaloriesText(String(kcal))}
+                    className={cn(
+                      "px-2.5 py-1 rounded-full text-[10.5px] font-bold tabular-nums cursor-pointer",
+                      caloriesText === String(kcal)
+                        ? "bg-[#3F735B] text-white"
+                        : "bg-[#FFFDF7] text-[#3D405B] border border-[#E6DFC5]"
+                    )}
+                  >
+                    {kcal} kcal
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           <input
             type="text"
             value={tagsText}
             onChange={(e) => setTagsText(e.target.value)}
+            aria-label={lang === "en" ? "Tags" : "Tag"}
             placeholder={lang === "en" ? "Tags (comma separated)" : "Tag (asingkan dengan koma)"}
             className="w-full px-4 py-2 rounded-2xl bg-[#F4F1DE] text-[12.5px] outline-none"
           />

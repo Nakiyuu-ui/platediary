@@ -91,7 +91,7 @@ export function BottomNav() {
           whileTap={{ scale: 0.92 }}
           onClick={() => openCapture()}
           aria-label="Tangkap gambo makan"
-          className="relative -mt-7 mb-0.5 mx-1 w-[68px] h-[68px] rounded-full bg-[#B85037] text-white flex items-center justify-center shrink-0 shadow-[0_14px_28px_-6px_rgba(184,80,55,0.58),0_4px_12px_rgba(61,64,91,0.2)] border-[3.5px] border-[#FFFDF7] cursor-pointer"
+          className="relative -mt-7 mb-0.5 mx-1 w-[68px] h-[68px] rounded-full bg-[#B85037] text-white flex items-center justify-center shrink-0 shadow-[0_14px_28px_-6px_rgba(61,64,91,0.45),0_4px_12px_rgba(61,64,91,0.2)] border-[3.5px] border-[#FFFDF7] cursor-pointer"
         >
           <Camera className="w-8 h-8" strokeWidth={2.2} />
         </motion.button>

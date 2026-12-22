@@ -114,7 +114,7 @@ export default function StampDetailPage() {
       </p>
 
       {/* Warm cream rubber-postmark card */}
-      <section className="rounded-[26px] bg-[#FAF4E4] border border-[#E6D8B8] p-5 shadow-[0_10px_24px_-12px_rgba(224,122,95,0.22)]">
+      <section className="rounded-[26px] bg-[#FAF4E4] border border-[#E6D8B8] p-5 shadow-[0_10px_24px_-12px_rgba(61,64,91,0.18)]">
         <p className="text-[10px] font-extrabold tracking-[0.14em] text-[#C85E43] uppercase text-center">
           {tr("everyVisitPostmarked")}
         </p>
@@ -214,6 +214,7 @@ export default function StampDetailPage() {
                 <button
                   type="button"
                   onClick={() => setEditOpen(false)}
+                  aria-label={tr("close")}
                   className="w-8 h-8 rounded-full bg-[#F4EFDC] flex items-center justify-center text-[#6D708A] cursor-pointer"
                 >
                   <X className="w-4 h-4" />

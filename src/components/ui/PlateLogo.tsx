@@ -12,7 +12,7 @@ export function PlateLogo({ size = 38, className }: PlateLogoProps) {
     <div
       style={{ width: size, height: size }}
       className={cn(
-        "rounded-full bg-[#E07A5F] flex items-center justify-center shadow-[0_6px_16px_-4px_rgba(224,122,95,0.52)] shrink-0",
+        "rounded-full bg-[#E07A5F] flex items-center justify-center shadow-[0_6px_16px_-4px_rgba(61,64,91,0.34)] shrink-0",
         className
       )}
     >

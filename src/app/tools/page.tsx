@@ -24,9 +24,11 @@ import {
   formatKcal,
   getDailyCalorieGoal,
   getDailyCalorieSeries,
+  setCalorieTrackingEnabled,
   setDailyCalorieGoal,
   subscribeCalorieGoal,
 } from "@/lib/calories";
+import { useCalorieTracking } from "@/hooks/useCalorieTracking";
 import { BADGE_COLORS, cn, formatShortDate, uid } from "@/lib/utils";
 import { StickerImg } from "@/components/ui/StickerImg";
 
@@ -50,6 +52,7 @@ export default function ToolsPage() {
     showToast,
   } = useDiary();
 
+  const calorieOn = useCalorieTracking();
   const [drawer, setDrawer] = useState<DrawerKey>(null);
   const [newColName, setNewColName] = useState("");
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
@@ -112,7 +115,13 @@ export default function ToolsPage() {
     {
       no: "NO. 05",
       title: lang === "en" ? "Calories" : "Kalori & Diet",
-      desc: lang === "en" ? "Track daily kcal" : "Pantau diet & kcal",
+      desc: calorieOn
+        ? lang === "en"
+          ? "Track daily kcal"
+          : "Pantau diet & kcal"
+        : lang === "en"
+          ? "Off · tap to enable"
+          : "Padam · tekan aktif",
       icon: Flame,
       inBar: false,
       tilt: -1.4,
@@ -309,6 +318,7 @@ export default function ToolsPage() {
                 <button
                   type="button"
                   onClick={() => setDrawer(null)}
+                  aria-label={tr("close")}
                   className="w-8 h-8 rounded-full bg-[#F4F1DE] flex items-center justify-center text-[#575A76] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
@@ -322,6 +332,7 @@ export default function ToolsPage() {
                       type="text"
                       value={newColName}
                       onChange={(e) => setNewColName(e.target.value)}
+                      aria-label={lang === "en" ? "New collection name" : "Nama koleksi baru"}
                       placeholder={lang === "en" ? "New board (e.g. Manjung Spots)" : "Koleksi baru (cth: Port Manjung)"}
                       className="flex-1 px-3.5 py-2 rounded-full bg-[#F4F1DE] text-[13px] outline-none"
                     />
@@ -412,7 +423,42 @@ export default function ToolsPage() {
                 </div>
               )}
 
-              {drawer === "calories" && (
+              {drawer === "calories" && !calorieOn && (
+                <div className="rounded-2xl bg-[#FAF5E6] p-5 text-center space-y-3">
+                  <span className="w-12 h-12 rounded-full bg-[#E8F3ED] text-[#3F735B] mx-auto flex items-center justify-center">
+                    <Flame className="w-6 h-6" />
+                  </span>
+                  <div className="space-y-1">
+                    <p className="text-[14.5px] font-extrabold text-[#3D405B]">
+                      {lang === "en"
+                        ? "Calorie Monitor is Off"
+                        : "Monitor Kalori Ditutup"}
+                    </p>
+                    <p className="text-[12px] text-[#575A76]">
+                      {lang === "en"
+                        ? "Turn it on anytime to track kcal per dish and set a daily diet goal."
+                        : "Aktifkan bila-bila masa kalau nak pantau kalori setiap hidangan & sasaran diet harian."}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    data-haptic="medium"
+                    onClick={() => {
+                      setCalorieTrackingEnabled(true);
+                      showToast(
+                        lang === "en"
+                          ? "Calorie monitor enabled!"
+                          : "Monitor kalori dah aktif!"
+                      );
+                    }}
+                    className="px-5 py-2.5 rounded-full bg-[#3F735B] text-white text-[13px] font-extrabold shadow-sm cursor-pointer"
+                  >
+                    {lang === "en" ? "Enable Calorie Monitor" : "Aktifkan Monitor Kalori"}
+                  </button>
+                </div>
+              )}
+
+              {drawer === "calories" && calorieOn && (
                 <div className="space-y-4">
                   {/* Goal editor */}
                   <div className="rounded-2xl bg-[#FAF5E6] p-3.5 space-y-2.5">
@@ -460,6 +506,7 @@ export default function ToolsPage() {
                         step={50}
                         value={goalDraft}
                         onChange={(e) => setGoalDraft(e.target.value)}
+                        aria-label={lang === "en" ? "Daily calorie goal (kcal)" : "Sasaran kalori harian (kcal)"}
                         className="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-[#FFFDF7] text-[12px] font-bold text-[#3D405B] outline-none border border-[#E6DFC5] tabular-nums"
                       />
                       <button

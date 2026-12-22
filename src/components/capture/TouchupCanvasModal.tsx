@@ -178,6 +178,7 @@ export function TouchupCanvasModal({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close touch-up editor"
             className="w-8 h-8 rounded-full bg-[#F4F1DE] flex items-center justify-center text-[#3D405B] cursor-pointer"
           >
             <X className="w-4 h-4" />

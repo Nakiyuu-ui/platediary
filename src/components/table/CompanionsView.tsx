@@ -186,7 +186,7 @@ export function CompanionsView() {
             type="button"
             onClick={() => setSortMode(mode)}
             className={cn(
-              "px-3.5 py-1.5 rounded-full text-[11.5px] font-bold transition-all cursor-pointer",
+              "px-3.5 py-1.5 rounded-full text-[11.5px] font-bold transition-colors cursor-pointer",
               sortMode === mode
                 ? "bg-[#FFFDF7] text-[#E07A5F] shadow-sm"
                 : "text-[#6D708A] hover:text-[#3D405B]"
@@ -261,6 +261,7 @@ export function CompanionsView() {
                 <button
                   type="button"
                   onClick={() => setAddOpen(false)}
+                  aria-label={tr("close")}
                   className="w-8 h-8 rounded-full bg-[#F4EFDC] flex items-center justify-center text-[#6D708A] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
@@ -273,6 +274,7 @@ export function CompanionsView() {
                   required
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
+                  aria-label={lang === "en" ? "Companion name" : "Nama rakan"}
                   placeholder={lang === "en" ? "Name (e.g. Aina Najwa)" : "Nama (cth: Aina Najwa)"}
                   className="w-full px-4 py-2.5 rounded-2xl bg-[#F4F1DE] text-[14px] font-medium outline-none focus:ring-2 focus:ring-[#E07A5F]/30"
                 />
@@ -280,6 +282,7 @@ export function CompanionsView() {
                   type="text"
                   value={newQuote}
                   onChange={(e) => setNewQuote(e.target.value)}
+                  aria-label={lang === "en" ? "Catchphrase" : "Ayat biasa"}
                   placeholder='Catchphrase (e.g. "Kopi satu lagi?")'
                   className="w-full px-4 py-2.5 rounded-2xl bg-[#F4F1DE] text-[14px] outline-none focus:ring-2 focus:ring-[#E07A5F]/30"
                 />

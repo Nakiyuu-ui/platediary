@@ -67,7 +67,7 @@ export function ServedStoryModal({
             {Array.from({ length: totalSlides }).map((_, idx) => (
               <div key={idx} className="h-1 flex-1 rounded-full bg-white/25 overflow-hidden">
                 <div
-                  className="h-full bg-[#F2CC8F] transition-all duration-300"
+                  className="h-full bg-[#F2CC8F] transition-[width] duration-300"
                   style={{ width: idx <= slide ? "100%" : "0%" }}
                 />
               </div>
@@ -187,6 +187,7 @@ export function ServedStoryModal({
           <button
             type="button"
             onClick={prev}
+            aria-label="Previous slide"
             className="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center cursor-pointer disabled:opacity-35"
             disabled={slide === 0}
           >
@@ -209,6 +210,7 @@ export function ServedStoryModal({
           <button
             type="button"
             onClick={next}
+            aria-label="Next slide"
             className="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center cursor-pointer"
           >
             <ChevronRight className="w-5 h-5" />

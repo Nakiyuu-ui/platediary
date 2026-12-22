@@ -5,7 +5,47 @@ export const CALORIE_GOAL_PRESETS = [1500, 1800, 2000, 2200] as const;
 export const DISH_CALORIE_PRESETS = [250, 450, 650, 850] as const;
 
 const STORAGE_KEY = "makanpadia_calorie_goal";
+const ENABLED_KEY = "makanpadia_calorie_enabled";
 const listeners = new Set<(kcal: number) => void>();
+const enabledListeners = new Set<(enabled: boolean) => void>();
+
+export function isCalorieTrackingEnabled(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(ENABLED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function setCalorieTrackingEnabled(enabled: boolean): void {
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(ENABLED_KEY, enabled ? "1" : "0");
+    } catch {
+      // ignore storage quota / privacy errors
+    }
+  }
+  enabledListeners.forEach((cb) => cb(enabled));
+}
+
+export function subscribeCalorieTracking(cb: (enabled: boolean) => void): () => void {
+  enabledListeners.add(cb);
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === ENABLED_KEY) {
+      cb(isCalorieTrackingEnabled());
+    }
+  };
+  if (typeof window !== "undefined") {
+    window.addEventListener("storage", onStorage);
+  }
+  return () => {
+    enabledListeners.delete(cb);
+    if (typeof window !== "undefined") {
+      window.removeEventListener("storage", onStorage);
+    }
+  };
+}
 
 function clampGoal(val: number): number {
   if (!Number.isFinite(val)) return DEFAULT_DAILY_CALORIE_GOAL;

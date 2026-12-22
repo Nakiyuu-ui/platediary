@@ -16,3 +16,4 @@
 /.cache/
 *.tsbuildinfo
 /src/
+/.unslop-anything/

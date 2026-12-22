@@ -119,7 +119,7 @@ export function MapViewInner({ embedded = false, heightClass }: MapViewInnerProp
         st.visits >= 2
           ? `<div style="position:relative;width:44px;height:44px;border-radius:9999px;background:#B85037;color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 8px 18px rgba(61,64,91,0.42);">${st.visits}</div>`
           : st.coverImg
-            ? `<div style="width:44px;height:44px;border-radius:12px;background:#F4F1DE;border:2.5px solid #fff;box-shadow:0 8px 18px rgba(61,64,91,0.28);display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="${st.coverImg}" style="width:100%;height:100%;object-fit:cover;" /></div>`
+            ? `<div style="width:44px;height:44px;border-radius:12px;background:#F4F1DE;border:2.5px solid #fff;box-shadow:0 8px 18px rgba(61,64,91,0.28);display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="${st.coverImg}" alt="" style="width:100%;height:100%;object-fit:cover;" /></div>`
             : `<div style="width:36px;height:36px;border-radius:10px;background:${p.color};color:#fff;font-weight:800;font-size:11px;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 6px 14px rgba(61,64,91,0.22);">${p.initials}</div>`;
 
       const icon = L.divIcon({
@@ -240,7 +240,7 @@ export function MapViewInner({ embedded = false, heightClass }: MapViewInnerProp
             onClick={handleLocateMe}
             aria-label={lang === "en" ? "Sync my GPS location" : "Sync lokasi GPS saya"}
             className={cn(
-              "absolute right-3 z-[400] h-10 px-3 rounded-full shadow-lg border border-white/90 inline-flex items-center gap-1.5 text-[11.5px] font-extrabold cursor-pointer transition-all",
+              "absolute right-3 z-[400] h-10 px-3 rounded-full shadow-lg border border-white/90 inline-flex items-center gap-1.5 text-[11.5px] font-extrabold cursor-pointer transition-colors",
               selectedPlace ? "bottom-[178px]" : "bottom-3.5",
               userCoords
                 ? "bg-[#2563EB] text-white"

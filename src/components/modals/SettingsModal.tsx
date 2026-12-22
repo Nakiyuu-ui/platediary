@@ -2,8 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { ChevronDown, Download, KeyRound, LogIn, LogOut, RefreshCw, Trash2, Upload, Vibrate, Volume2, X } from "lucide-react";
+import { ChevronDown, Download, Flame, KeyRound, LogIn, LogOut, RefreshCw, Trash2, Upload, Vibrate, Volume2, X } from "lucide-react";
 import { useDiary } from "@/context/DiaryContext";
+import {
+  CALORIE_GOAL_PRESETS,
+  DEFAULT_DAILY_CALORIE_GOAL,
+  getDailyCalorieGoal,
+  isCalorieTrackingEnabled,
+  setCalorieTrackingEnabled,
+  setDailyCalorieGoal,
+  subscribeCalorieGoal,
+  subscribeCalorieTracking,
+} from "@/lib/calories";
 import {
   getTactilePrefs,
   setTactilePrefs,
@@ -32,10 +42,21 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   const [showApiKey, setShowApiKey] = useState(Boolean(settings.removeBgApiKey));
   const [apiDraft, setApiDraft] = useState(settings.removeBgApiKey ?? "");
   const [tactile, setTactile] = useState<TactilePrefs>({ soundEnabled: true, hapticsEnabled: true });
+  const [calorieOn, setCalorieOn] = useState(false);
+  const [calorieGoal, setCalorieGoal] = useState(DEFAULT_DAILY_CALORIE_GOAL);
 
   useEffect(() => {
     setTactile(getTactilePrefs());
-    return subscribeTactilePrefs(setTactile);
+    setCalorieOn(isCalorieTrackingEnabled());
+    setCalorieGoal(getDailyCalorieGoal());
+    const unsubTactile = subscribeTactilePrefs(setTactile);
+    const unsubCal = subscribeCalorieTracking(setCalorieOn);
+    const unsubGoal = subscribeCalorieGoal(setCalorieGoal);
+    return () => {
+      unsubTactile();
+      unsubCal();
+      unsubGoal();
+    };
   }, []);
 
   const handleExport = async () => {
@@ -85,7 +106,8 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[#F4F1DE] flex items-center justify-center text-[#6D708A] cursor-pointer"
+            aria-label={tr("close")}
+            className="w-8 h-8 rounded-full bg-[#F4F1DE] flex items-center justify-center text-[#575A76] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -244,6 +266,77 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           })}
         </div>
 
+        {/* Monitor Kalori & Diet (off by default) */}
+        <div className="rounded-2xl bg-[#FAF4E4] border border-[#E6D8B8] p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="flex items-center gap-1.5 text-[13px] font-extrabold text-[#3D405B]">
+                <Flame className="w-4 h-4 text-[#3F735B] shrink-0" />
+                {settings.language === "en" ? "Calorie Monitor" : "Monitor Kalori"}
+              </p>
+              <p className="text-[10.5px] text-[#575A76]">
+                {settings.language === "en"
+                  ? "Show kcal tracking for diet monitoring"
+                  : "Papar kiraan kcal untuk pantau diet"}
+              </p>
+            </div>
+            <button
+              type="button"
+              id="toggle-calorie-monitor"
+              role="switch"
+              aria-checked={calorieOn}
+              aria-label={settings.language === "en" ? "Calorie Monitor" : "Monitor Kalori"}
+              data-haptic="none"
+              onClick={() => {
+                const next = !calorieOn;
+                setCalorieTrackingEnabled(next);
+                triggerFeedback("medium");
+                showToast(
+                  next
+                    ? settings.language === "en"
+                      ? "Calorie monitor enabled"
+                      : "Monitor kalori diaktifkan!"
+                    : settings.language === "en"
+                      ? "Calorie monitor hidden"
+                      : "Monitor kalori ditutup."
+                );
+              }}
+              className={cn(
+                "relative w-[46px] h-[28px] rounded-full shrink-0 cursor-pointer transition-colors border border-[#E6D8B8]",
+                calorieOn ? "bg-[#3F735B]" : "bg-[#E6D8B8]"
+              )}
+            >
+              <span
+                className={cn(
+                  "absolute top-[2px] left-[2px] w-[22px] h-[22px] rounded-full bg-white shadow-[0_2px_4px_rgba(61,64,91,0.25)] transition-transform duration-200",
+                  calorieOn && "translate-x-[18px]"
+                )}
+              />
+            </button>
+          </div>
+
+          {calorieOn && (
+            <div className="flex flex-wrap gap-1.5 pt-1 border-t border-[#E6DFC5]">
+              {CALORIE_GOAL_PRESETS.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  data-haptic="light"
+                  onClick={() => setDailyCalorieGoal(preset)}
+                  className={cn(
+                    "px-2.5 py-1 rounded-full text-[10.5px] font-bold tabular-nums cursor-pointer",
+                    calorieGoal === preset
+                      ? "bg-[#3F735B] text-white"
+                      : "bg-[#FFFDF7] text-[#3D405B] border border-[#E6DFC5]"
+                  )}
+                >
+                  {preset.toLocaleString("en-US")} kcal
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
         {/* Optional Poof AI API Key (stays strictly in browser memory) */}
         <div className="rounded-2xl bg-[#FAF4E4] border border-[#E6D8B8] p-3 space-y-2">
           <button
@@ -267,6 +360,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                   type="password"
                   value={apiDraft}
                   onChange={(e) => setApiDraft(e.target.value)}
+                  aria-label="Poof AI API Key"
                   placeholder="API Key Poof (poof.bg)..."
                   className="flex-1 px-3 py-1.5 rounded-xl bg-[#FFFDF7] text-[12px] outline-none border border-[#E6DFC5]"
                 />

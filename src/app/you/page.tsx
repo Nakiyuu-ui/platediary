@@ -2,9 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Settings, Sparkles } from "lucide-react";
+import { ArrowRight, Search, Settings } from "lucide-react";
 import { useDiary } from "@/context/DiaryContext";
 import { formatKcal, sumMomentCalories } from "@/lib/calories";
+import { useCalorieTracking } from "@/hooks/useCalorieTracking";
 import { cn, formatMonthShort, formatMonthYear } from "@/lib/utils";
 import { StickerImg } from "@/components/ui/StickerImg";
 import { ServedStoryModal } from "@/components/you/ServedStoryModal";
@@ -13,6 +14,7 @@ type PeriodFilter = "all" | "year" | "month";
 
 export default function YouPage() {
   const { moments, companions, lang, tr, openSettings, openSaveDetail } = useDiary();
+  const calorieOn = useCalorieTracking();
 
   const [period, setPeriod] = useState<PeriodFilter>("all");
   const [question, setQuestion] = useState("");
@@ -186,18 +188,18 @@ export default function YouPage() {
   const quickPrompts =
     lang === "prk"
       ? [
-          "Semak kalori diet kome",
+          ...(calorieOn ? ["Semak kalori diet kome"] : ["Apa kome makan bulan ni?"]),
           "Port mana paling kerap terjah?",
           "Lepak ngan Aina Najwa",
         ]
       : lang === "ms"
         ? [
-            "Semak kalori diet saya",
+            ...(calorieOn ? ["Semak kalori diet saya"] : ["Apa saya makan bulan ini?"]),
             "Tempat paling kerap pergi?",
             "Momen bersama Aina Najwa",
           ]
         : [
-            "Check my diet calories",
+            ...(calorieOn ? ["Check my diet calories"] : ["What did I eat this month?"]),
             "Which spot did I visit most?",
             "Show my memories with Aina Najwa",
           ];
@@ -234,7 +236,7 @@ export default function YouPage() {
             type="button"
             onClick={() => setPeriod(p)}
             className={cn(
-              "px-3.5 py-1.5 rounded-full text-[11.5px] font-bold transition-all cursor-pointer",
+              "px-3.5 py-1.5 rounded-full text-[11.5px] font-bold transition-colors cursor-pointer",
               period === p ? "bg-[#FFFDF7] text-[#A8452D] shadow-sm" : "text-[#575A76]"
             )}
           >
@@ -260,7 +262,7 @@ export default function YouPage() {
           <p className="text-[12px] font-bold text-[#575A76] mt-1">
             {filteredMoments.length} {tr("moments")} · {placeCount} {tr("places").toLowerCase()}
           </p>
-          {avgMealCalories > 0 && (
+          {calorieOn && avgMealCalories > 0 && (
             <p className="text-[11px] font-extrabold text-[#3F735B] mt-1 tabular-nums">
               {lang === "en"
                 ? `Avg ${formatKcal(avgMealCalories)} / meal`
@@ -365,8 +367,8 @@ export default function YouPage() {
 
       {/* Ask MakanPaDia */}
       <section className="pd-card p-4 space-y-3">
-        <p className="text-[10px] font-extrabold tracking-[0.12em] text-[#E07A5F] uppercase flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5" />
+        <p className="text-[10px] font-extrabold tracking-[0.12em] text-[#A8452D] uppercase flex items-center gap-1.5">
+          <Search className="w-3.5 h-3.5" />
           {tr("askTitle")}
         </p>
 
@@ -381,6 +383,7 @@ export default function YouPage() {
             type="text"
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
+            aria-label={tr("askPlaceholder")}
             placeholder={tr("askPlaceholder")}
             className="flex-1 px-4 py-2.5 rounded-full bg-[#F4F1DE] text-[13px] text-[#3D405B] outline-none focus:ring-2 focus:ring-[#E07A5F]/35"
           />

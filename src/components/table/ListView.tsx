@@ -12,11 +12,13 @@ import {
   groupMomentsByMonth,
 } from "@/lib/utils";
 import { formatKcal, sumMomentCalories } from "@/lib/calories";
+import { useCalorieTracking } from "@/hooks/useCalorieTracking";
 import { PlaceBadge } from "@/components/ui/PlaceBadge";
 import { StickerImg } from "@/components/ui/StickerImg";
 
 export function ListView() {
   const { moments, lang, tr, openMomentDetail, openSaveDetail } = useDiary();
+  const calorieOn = useCalorieTracking();
   const groups = useMemo(() => groupMomentsByMonth(moments), [moments]);
   const [selectedYM, setSelectedYM] = useState<string>("all");
 
@@ -97,7 +99,7 @@ export function ListView() {
                           <p className="text-[13px] font-extrabold text-[#3D405B] truncate">
                             {formatShortDate(m.date, lang)} · {m.placeName}
                           </p>
-                          {kcal > 0 && (
+                          {calorieOn && kcal > 0 && (
                             <span className="px-2 py-0.5 rounded-full bg-[#E8F3ED] text-[#3F735B] text-[9.5px] font-extrabold tabular-nums shrink-0">
                               {formatKcal(kcal)}
                             </span>

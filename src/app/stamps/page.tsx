@@ -233,6 +233,7 @@ export default function StampsPage() {
                 <button
                   type="button"
                   onClick={() => setDrawerOpen(false)}
+                  aria-label={tr("close")}
                   className="w-8 h-8 rounded-full bg-[#F4EFDC] flex items-center justify-center text-[#6D708A] cursor-pointer"
                 >
                   <X className="w-4 h-4" />

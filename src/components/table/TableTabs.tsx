@@ -35,7 +35,7 @@ export function TableTabs({ active, onChange }: TableTabsProps) {
               id={`tab-${tab.id}`}
               onClick={() => onChange(tab.id)}
               className={cn(
-                "relative flex items-center justify-center gap-1.5 rounded-full py-2 transition-all cursor-pointer",
+                "relative flex items-center justify-center gap-1.5 rounded-full py-2 transition-colors cursor-pointer",
                 isActive ? "px-3.5 text-[#E07A5F] font-bold flex-[1.6]" : "px-2.5 text-[#6D708A] hover:text-[#3D405B] flex-1"
               )}
             >

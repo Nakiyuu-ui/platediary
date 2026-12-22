@@ -27,6 +27,7 @@ import {
   sumDateCalories,
   sumMomentCalories,
 } from "@/lib/calories";
+import { useCalorieTracking } from "@/hooks/useCalorieTracking";
 import { StickerImg } from "@/components/ui/StickerImg";
 import { PlaceBadge } from "@/components/ui/PlaceBadge";
 import { AvatarCircle } from "@/components/ui/AvatarCircle";
@@ -44,6 +45,7 @@ export function MomentTimeline() {
     openCapture,
   } = useDiary();
 
+  const calorieOn = useCalorieTracking();
   const [goal, setGoal] = useState(DEFAULT_DAILY_CALORIE_GOAL);
   const [editingGoal, setEditingGoal] = useState(false);
   const [goalDraft, setGoalDraft] = useState(String(DEFAULT_DAILY_CALORIE_GOAL));
@@ -106,7 +108,8 @@ export function MomentTimeline() {
 
   return (
     <div className="px-4 space-y-4 pb-6">
-      {/* DAILY CALORIE DIET MONITOR CARD */}
+      {/* DAILY CALORIE DIET MONITOR CARD (opt-in via Settings) */}
+      {calorieOn && (
       <motion.section
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -167,7 +170,7 @@ export function MomentTimeline() {
           <div
             style={{ width: `${pct}%` }}
             className={cn(
-              "h-full rounded-full transition-all duration-300",
+              "h-full rounded-full transition-[width] duration-300",
               isOver ? "bg-[#B85037]" : "bg-[#3F735B]"
             )}
           />
@@ -219,6 +222,7 @@ export function MomentTimeline() {
           </div>
         )}
       </motion.section>
+      )}
 
       {/* LATEST MOMENT HERO CARD */}
       <motion.section
@@ -245,7 +249,7 @@ export function MomentTimeline() {
               <span>{formatTime12h(latest.time)}</span>
               <span>·</span>
               <span>{summarizeCategories(latest.saves, lang)}</span>
-              {latestKcal > 0 && (
+              {calorieOn && latestKcal > 0 && (
                 <>
                   <span>·</span>
                   <span className="font-extrabold text-[#3F735B] tabular-nums inline-flex items-center gap-0.5">
@@ -308,7 +312,7 @@ export function MomentTimeline() {
                 <span className="font-hand text-[17px] text-[#3D405B] leading-none text-center w-full truncate mt-0.5">
                   {clampLabel(s.label, latest.saves.length >= 3 ? 14 : 20)}
                 </span>
-                {typeof s.calories === "number" && (
+                {calorieOn && typeof s.calories === "number" && (
                   <span className="text-[10px] font-extrabold text-[#3F735B] bg-[#E8F3ED] px-2 py-0.5 rounded-full tabular-nums leading-none">
                     {formatKcal(s.calories)}
                   </span>
@@ -454,7 +458,7 @@ export function MomentTimeline() {
                             </p>
                             <p className="text-[10.5px] font-semibold text-[#575A76] mt-0.5 pl-4 flex items-center flex-wrap gap-x-1.5">
                               <span>{summarizeCategories(m.saves, lang)}</span>
-                              {momentKcal > 0 && (
+                              {calorieOn && momentKcal > 0 && (
                                 <span
                                   className={cn(
                                     "font-extrabold tabular-nums",

@@ -36,6 +36,7 @@ import {
   estimateCaloriesForDish,
   formatKcal,
 } from "@/lib/calories";
+import { useCalorieTracking } from "@/hooks/useCalorieTracking";
 import {
   BADGE_COLORS,
   cn,
@@ -57,7 +58,7 @@ import { triggerFeedback } from "@/lib/haptics";
 import { InteractiveCropper } from "./InteractiveCropper";
 import { TouchupCanvasModal } from "./TouchupCanvasModal";
 
-type CutoutMode = "square" | "ai" | "fast";
+type CutoutMode = "ai" | "fast" | "square";
 type Step = "pick" | "crop" | "lifting" | "save";
 
 interface DraftSticker {
@@ -109,6 +110,7 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
     saveCompanion,
     showToast,
   } = useDiary();
+  const calorieOn = useCalorieTracking();
 
   const L = (prk: string, ms: string, en: string) =>
     lang === "en" ? en : lang === "ms" ? ms : prk;
@@ -120,7 +122,9 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
   const lastJobRef = useRef<(() => Promise<LiftItem[]>) | null>(null);
 
   const [step, setStep] = useState<Step>("pick");
-  const [cutoutMode, setCutoutMode] = useState<CutoutMode>("square");
+  const [cutoutMode, setCutoutMode] = useState<CutoutMode>(
+    settings.fastCutoutDefault ? "fast" : "ai"
+  );
   const [progressMsg, setProgressMsg] = useState("");
   const [progressPct, setProgressPct] = useState(0);
 
@@ -289,9 +293,9 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
       if (stale()) return;
       showToast(
         L(
-          "Alamak, tak dapat proses gambo ni — terai lagi yob.",
-          "Maaf, gambar tak dapat diproses — cuba lagi.",
-          "Oops, couldn't process that photo — try again."
+          "Gambo ni gagal dipotong — terai mod Kilat atau Persegi.",
+          "Gambar gagal dipotong — cuba mod Kilat atau Persegi.",
+          "Photo cutout failed — try Fast or Square mode instead."
         )
       );
       setStep(tablePhotoUrl ? "crop" : "pick");
@@ -538,7 +542,7 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
           imageUrl: d.imageUrl,
           label: d.label.trim() || "Hidangan",
           category: d.category,
-          ...(cleanCal !== undefined ? { calories: cleanCal } : {}),
+          ...(calorieOn && cleanCal !== undefined ? { calories: cleanCal } : {}),
           tags: d.tags
             .split(",")
             .map((t) => t.trim().toLowerCase().replace(/^#/, ""))
@@ -603,22 +607,10 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
       <button
         type="button"
         data-haptic="light"
-        onClick={() => setCutoutMode("square")}
-        className={cn(
-          "px-2.5 py-1.5 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer transition-colors",
-          cutoutMode === "square" ? "bg-[#3D405B] text-white shadow-sm" : "text-[#3D405B]"
-        )}
-      >
-        <Square className="w-3 h-3" />
-        {L("Persegi", "Persegi", "Square")}
-      </button>
-      <button
-        type="button"
-        data-haptic="light"
         onClick={() => setCutoutMode("ai")}
         className={cn(
           "px-2.5 py-1.5 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer transition-colors",
-          cutoutMode === "ai" ? "bg-[#E07A5F] text-white shadow-sm" : "text-[#3D405B]"
+          cutoutMode === "ai" ? "bg-[#B85037] text-white shadow-sm" : "text-[#3D405B]"
         )}
       >
         <Sparkles className="w-3 h-3" />
@@ -635,6 +627,18 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
       >
         <Zap className="w-3 h-3" />
         {L("Kilat", "Kilat", "Fast")}
+      </button>
+      <button
+        type="button"
+        data-haptic="light"
+        onClick={() => setCutoutMode("square")}
+        className={cn(
+          "px-2.5 py-1.5 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer transition-colors",
+          cutoutMode === "square" ? "bg-[#3D405B] text-white shadow-sm" : "text-[#3D405B]"
+        )}
+      >
+        <Square className="w-3 h-3" />
+        {L("Persegi", "Persegi", "Square")}
       </button>
     </div>
   );
@@ -694,12 +698,15 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
       type="text"
       value={d.label}
       onChange={(e) => updateDraft(d.id, { label: e.target.value })}
+      aria-label={L("Nama hidangan", "Nama hidangan", "Dish name")}
       placeholder={L("Nama hidangan", "Nama hidangan", "Dish name")}
       className="w-full px-3 py-2 rounded-xl bg-[#F4F1DE] text-[13px] font-bold text-[#3D405B] outline-none"
     />
   );
 
-  const calorieEditor = (d: DraftSticker) => (
+  const calorieEditor = (d: DraftSticker) => {
+    if (!calorieOn) return null;
+    return (
     <div className="space-y-1.5">
       <div className="flex items-center gap-1.5">
         <span className="inline-flex items-center gap-1 text-[10.5px] font-extrabold text-[#3F735B] shrink-0">
@@ -738,6 +745,7 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
       </div>
     </div>
   );
+  };
 
   return (
     <motion.div
@@ -850,9 +858,9 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
                 </p>
                 <p className="text-[11px] text-[#575A76]">
                   {L(
-                    "Terai masuk foto persegi Nasi Kandar MJ + kira kalori",
-                    "Cuba foto persegi Nasi Kandar MJ + kira kalori",
-                    "Try square Nasi Kandar MJ photo + calorie log"
+                    "Terai potong pelekat AI Nasi Kandar MJ",
+                    "Cuba potong pelekat AI Nasi Kandar MJ",
+                    "Try AI sticker cutout on Nasi Kandar MJ"
                   )}
                 </p>
               </div>
@@ -935,7 +943,7 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
             </div>
             <div className="w-full h-2.5 rounded-full bg-[#EAE4CE] overflow-hidden">
               <div
-                className="h-full bg-[#E07A5F] transition-all duration-300 rounded-full"
+                className="h-full bg-[#E07A5F] transition-[width] duration-300 rounded-full"
                 style={{ width: `${Math.max(10, progressPct)}%` }}
               />
             </div>
@@ -1112,6 +1120,7 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
                     setPlaceQuery(e.target.value);
                     setSelectedPlace(null);
                   }}
+                  aria-label={tr("placeLabel")}
                   placeholder={L(
                     "cth: Swissomelt, Restoran Madinah, Nasi Kandar MJ...",
                     "cth: Swissomelt, Restoran Madinah, Nasi Kandar MJ...",
@@ -1266,6 +1275,7 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
                         type="text"
                         value={quickCompName}
                         onChange={(e) => setQuickCompName(e.target.value)}
+                        aria-label={L("Tambah member cepat", "Tambah rakan pantas", "Quick add friend")}
                         placeholder={L("Tambah member cepat...", "Tambah rakan pantas...", "Quick add friend...")}
                         className="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-[#F4F1DE] text-[12px] outline-none"
                       />
@@ -1325,6 +1335,7 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
                       rows={2}
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
+                      aria-label={tr("notesLabel")}
                       placeholder={L(
                         "Labun sikit kenangan kat meja ni...",
                         "Nota kenangan di meja ini...",
@@ -1339,7 +1350,7 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
 
             {/* Sticky CTA */}
             <div className="sticky bottom-0 -mx-5 px-5 pt-3 pb-5 bg-gradient-to-t from-[#F4F1DE] via-[#F4F1DE] to-[#F4F1DE]/80 space-y-2">
-              {keptCount > 0 && (
+              {calorieOn && keptCount > 0 && (
                 <div className="flex items-center justify-between px-3 py-1.5 rounded-full bg-[#E8F3ED] text-[#3F735B] text-[11.5px] font-extrabold tabular-nums">
                   <span className="inline-flex items-center gap-1">
                     <Flame className="w-3.5 h-3.5" />

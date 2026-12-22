@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { Flame, Heart, MapPin, Share2, Star, Trash2, X } from "lucide-react";
 import { useDiary } from "@/context/DiaryContext";
 import { formatKcal, sumMomentCalories } from "@/lib/calories";
+import { useCalorieTracking } from "@/hooks/useCalorieTracking";
 import { cn, formatFullDate, formatTime12h, summarizeCategories } from "@/lib/utils";
 import { PlaceBadge } from "@/components/ui/PlaceBadge";
 import { AvatarCircle } from "@/components/ui/AvatarCircle";
@@ -28,6 +29,7 @@ export function MomentDetailModal({
     openShareCard,
     showToast,
   } = useDiary();
+  const calorieOn = useCalorieTracking();
 
   const moment = moments.find((m) => m.id === momentId);
   if (!moment) return null;
@@ -68,6 +70,7 @@ export function MomentDetailModal({
           <button
             type="button"
             onClick={onClose}
+            aria-label={tr("close")}
             className="w-8 h-8 rounded-full bg-[#F4EFDC] flex items-center justify-center text-[#575A76] cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
@@ -96,7 +99,7 @@ export function MomentDetailModal({
                 <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#A8452D]/80">
                   {s.category}
                 </span>
-                {typeof s.calories === "number" && (
+                {calorieOn && typeof s.calories === "number" && (
                   <span className="text-[9.5px] font-extrabold text-[#3F735B] bg-[#E8F3ED] px-1.5 py-0.5 rounded-full tabular-nums">
                     {formatKcal(s.calories)}
                   </span>
@@ -111,7 +114,7 @@ export function MomentDetailModal({
             <span className="font-bold text-[#575A76]">
               {summarizeCategories(moment.saves, lang)}
             </span>
-            {totalKcal > 0 && (
+            {calorieOn && totalKcal > 0 && (
               <span className="inline-flex items-center gap-0.5 px-2.5 py-0.5 rounded-full bg-[#E8F3ED] text-[#3F735B] text-[11px] font-extrabold tabular-nums">
                 <Flame className="w-3 h-3" />
                 {formatKcal(totalKcal)}

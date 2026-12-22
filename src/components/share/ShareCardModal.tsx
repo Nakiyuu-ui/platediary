@@ -7,6 +7,7 @@ import { useDiary } from "@/context/DiaryContext";
 import type { ShareCardTarget } from "@/lib/types";
 import { cn, formatFullDate, formatTime12h } from "@/lib/utils";
 import { formatKcal, sumMomentCalories } from "@/lib/calories";
+import { useCalorieTracking } from "@/hooks/useCalorieTracking";
 import { isSquarePhoto } from "@/components/ui/StickerImg";
 
 type CardTheme = "eggshell" | "receipt" | "indigo";
@@ -30,6 +31,7 @@ export function ShareCardModal({
   onClose: () => void;
 }) {
   const { moments, placeMap, companionMap, lang, tr, showToast } = useDiary();
+  const calorieOn = useCalorieTracking();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [theme, setTheme] = useState<CardTheme>("eggshell");
   const [aspect, setAspect] = useState<Aspect>("4:5");
@@ -60,7 +62,7 @@ export function ShareCardModal({
     }
     const m = moments.find((x) => x.id === target.momentId) ?? moments[0];
     const friends = m?.companionIds.map((id) => companionMap.get(id)?.name).filter(Boolean).join(", ");
-    const mealKcal = m ? sumMomentCalories(m) : 0;
+    const mealKcal = calorieOn && m ? sumMomentCalories(m) : 0;
     const baseSub = friends ? `ngan ${friends}` : m?.placeAddress ?? "Semua sedap kome!";
     return {
       eyebrow: m ? `${formatFullDate(m.date, lang)} · ${formatTime12h(m.time)}` : "MAKANPADIA.",
@@ -69,7 +71,7 @@ export function ShareCardModal({
       quote: m?.notes || "Semua sedap kome, rugi tak simpan!",
       stickers: m?.saves.slice(0, 4) ?? [],
     };
-  }, [target, moments, placeMap, companionMap, lang]);
+  }, [target, moments, placeMap, companionMap, lang, calorieOn]);
 
   useEffect(() => {
     let active = true;
@@ -251,7 +253,8 @@ export function ShareCardModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[#F4F1DE] flex items-center justify-center text-[#6D708A] cursor-pointer"
+            aria-label={tr("close")}
+            className="w-8 h-8 rounded-full bg-[#F4F1DE] flex items-center justify-center text-[#575A76] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>

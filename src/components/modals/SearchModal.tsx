@@ -62,6 +62,7 @@ export function SearchModal({ onClose }: { onClose: () => void }) {
               type="text"
               value={q}
               onChange={(e) => setQ(e.target.value)}
+              aria-label={tr("searchPlaceholder")}
               placeholder={tr("searchPlaceholder")}
               className="flex-1 bg-transparent text-[13.5px] outline-none"
             />
@@ -69,7 +70,8 @@ export function SearchModal({ onClose }: { onClose: () => void }) {
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-[#F4EFDC] flex items-center justify-center text-[#6D708A] cursor-pointer"
+            aria-label={tr("close")}
+            className="w-9 h-9 rounded-full bg-[#F4EFDC] flex items-center justify-center text-[#575A76] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
