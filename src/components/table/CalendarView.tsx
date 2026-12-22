@@ -12,7 +12,8 @@ import {
   formatTime12h,
   todayLocalDate,
 } from "@/lib/utils";
-import { StickerImg } from "@/components/ui/StickerImg";
+import { sumDateCalories, formatKcal } from "@/lib/calories";
+import { StickerImg, isSquarePhoto } from "@/components/ui/StickerImg";
 import { PlaceBadge } from "@/components/ui/PlaceBadge";
 
 type CalFilter = "all" | SaveCategory | "notes";
@@ -188,7 +189,12 @@ export function CalendarView() {
                     <img
                       src={saves[0].imageUrl}
                       alt={saves[0].label}
-                      className="w-9 h-9 object-contain"
+                      className={cn(
+                        "w-9 h-9",
+                        isSquarePhoto(saves[0].imageUrl)
+                          ? "object-cover rounded-lg border border-white shadow-sm"
+                          : "object-contain"
+                      )}
                     />
                     {saves.length > 1 && (
                       <span className="absolute -top-0.5 -right-2 px-1 min-w-[16px] h-[14px] rounded-full bg-[#F2CC8F] text-[#E07A5F] text-[8.5px] font-extrabold flex items-center justify-center border border-white">
@@ -217,9 +223,12 @@ export function CalendarView() {
               {formatDayHeading(selectedDay, lang)}
             </h3>
           </div>
-          <span className="text-[11px] font-medium text-[#6D708A]">
-            {selectedMoments.reduce((n, m) => n + m.saves.length, 0)} {tr("saves")} ·{" "}
-            {selectedMoments.length} {selectedMoments.length === 1 ? tr("moment") : tr("moments")}
+          <span className="text-[11px] font-medium text-[#6D708A] tabular-nums">
+            {selectedMoments.reduce((n, m) => n + m.saves.length, 0)} {tr("saves")}
+            {(() => {
+              const dayKcal = sumDateCalories(moments, selectedDay);
+              return dayKcal > 0 ? ` · ${formatKcal(dayKcal)}` : "";
+            })()}
           </span>
         </div>
 

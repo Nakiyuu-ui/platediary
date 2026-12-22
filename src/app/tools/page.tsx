@@ -1,16 +1,16 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Download,
+  Flame,
   FolderHeart,
   Heart,
   MapPin,
   Plus,
   Share2,
-  Smile,
   Stamp,
   Tag,
   Upload,
@@ -18,10 +18,19 @@ import {
   X,
 } from "lucide-react";
 import { useDiary } from "@/context/DiaryContext";
+import {
+  CALORIE_GOAL_PRESETS,
+  DEFAULT_DAILY_CALORIE_GOAL,
+  formatKcal,
+  getDailyCalorieGoal,
+  getDailyCalorieSeries,
+  setDailyCalorieGoal,
+  subscribeCalorieGoal,
+} from "@/lib/calories";
 import { BADGE_COLORS, cn, formatShortDate, uid } from "@/lib/utils";
 import { StickerImg } from "@/components/ui/StickerImg";
 
-type DrawerKey = "collections" | "tags" | "moods" | "favorites" | "backup" | null;
+type DrawerKey = "collections" | "tags" | "calories" | "favorites" | "backup" | null;
 
 export default function ToolsPage() {
   const router = useRouter();
@@ -44,6 +53,18 @@ export default function ToolsPage() {
   const [drawer, setDrawer] = useState<DrawerKey>(null);
   const [newColName, setNewColName] = useState("");
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [calorieGoal, setCalorieGoal] = useState(DEFAULT_DAILY_CALORIE_GOAL);
+  const [goalDraft, setGoalDraft] = useState(String(DEFAULT_DAILY_CALORIE_GOAL));
+
+  useEffect(() => {
+    const init = getDailyCalorieGoal();
+    setCalorieGoal(init);
+    setGoalDraft(String(init));
+    return subscribeCalorieGoal((next) => {
+      setCalorieGoal(next);
+      setGoalDraft(String(next));
+    });
+  }, []);
 
   const tickets = [
     {
@@ -90,12 +111,12 @@ export default function ToolsPage() {
     },
     {
       no: "NO. 05",
-      title: "Mood",
-      desc: lang === "prk" ? "Perasaan masa makan" : "How each table felt",
-      icon: Smile,
+      title: lang === "en" ? "Calories" : "Kalori & Diet",
+      desc: lang === "en" ? "Track daily kcal" : "Pantau diet & kcal",
+      icon: Flame,
       inBar: false,
       tilt: -1.4,
-      action: () => setDrawer("moods"),
+      action: () => setDrawer("calories"),
     },
     {
       no: "NO. 06",
@@ -145,14 +166,20 @@ export default function ToolsPage() {
     return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
   }, [allSaves]);
 
-  const moodGroups = useMemo(() => {
-    const map = new Map<string, typeof moments>();
-    for (const m of moments) {
-      const key = m.mood || "Santai Beno";
-      map.set(key, [...(map.get(key) ?? []), m]);
-    }
-    return Array.from(map.entries());
-  }, [moments]);
+  const calorieSeries = useMemo(() => getDailyCalorieSeries(moments, 7), [moments]);
+  const avgDailyKcal = useMemo(() => {
+    if (calorieSeries.length === 0) return 0;
+    return Math.round(
+      calorieSeries.reduce((n, d) => n + d.calories, 0) / calorieSeries.length
+    );
+  }, [calorieSeries]);
+  const lowCalSaves = useMemo(
+    () =>
+      allSaves
+        .filter((x) => typeof x.save.calories === "number" && x.save.calories > 0 && x.save.calories < 500)
+        .sort((a, b) => (a.save.calories ?? 0) - (b.save.calories ?? 0)),
+    [allSaves]
+  );
 
   const favMoments = useMemo(() => moments.filter((m) => m.isFavorite), [moments]);
 
@@ -271,14 +298,18 @@ export default function ToolsPage() {
               exit={{ y: 60, opacity: 0 }}
               className="w-full max-w-[406px] max-h-[82dvh] overflow-y-auto bg-[#FFFDF7] rounded-[28px] p-5 shadow-2xl space-y-4"
             >
-              <div className="flex items-center justify-between sticky top-0 bg-[#FFFDF7] pb-2">
+              <div className="flex items-center justify-between sticky top-0 bg-[#FFFDF7] pb-2 z-10">
                 <h3 className="text-[18px] font-extrabold text-[#3D405B] capitalize">
-                  {drawer}
+                  {drawer === "calories"
+                    ? lang === "en"
+                      ? "Calories & Diet"
+                      : "Kalori & Diet"
+                    : drawer}
                 </h3>
                 <button
                   type="button"
                   onClick={() => setDrawer(null)}
-                  className="w-8 h-8 rounded-full bg-[#F4F1DE] flex items-center justify-center text-[#6D708A] cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-[#F4F1DE] flex items-center justify-center text-[#575A76] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -291,7 +322,7 @@ export default function ToolsPage() {
                       type="text"
                       value={newColName}
                       onChange={(e) => setNewColName(e.target.value)}
-                      placeholder="Koleksi baru (cth: Trip Ipoh)"
+                      placeholder={lang === "en" ? "New board (e.g. Manjung Spots)" : "Koleksi baru (cth: Port Manjung)"}
                       className="flex-1 px-3.5 py-2 rounded-full bg-[#F4F1DE] text-[13px] outline-none"
                     />
                     <button
@@ -312,12 +343,12 @@ export default function ToolsPage() {
                             <h4 className="text-[14px] font-extrabold text-[#3D405B]">
                               {col.name}
                             </h4>
-                            <p className="text-[11px] text-[#6D708A]">{items.length} gambo</p>
+                            <p className="text-[11px] text-[#575A76]">{items.length} gambo</p>
                           </div>
                           <span style={{ backgroundColor: col.color }} className="w-3 h-3 rounded-full" />
                         </div>
                         {items.length > 0 && (
-                          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
                             {items.slice(0, 6).map(({ save, moment }) => (
                               <StickerImg
                                 key={save.id}
@@ -372,7 +403,7 @@ export default function ToolsPage() {
                           className="rounded-2xl bg-[#FAF5E6] p-2 flex flex-col items-center cursor-pointer"
                         >
                           <StickerImg src={save.imageUrl} alt={save.label} size={64} />
-                          <span className="font-hand text-[14px] text-[#3D405B] truncate max-w-full">
+                          <span className="font-hand text-[14px] text-[#3D405B] truncate max-w-full mt-1">
                             {save.label}
                           </span>
                         </button>
@@ -381,26 +412,173 @@ export default function ToolsPage() {
                 </div>
               )}
 
-              {drawer === "moods" && (
-                <div className="space-y-3">
-                  {moodGroups.map(([mood, items]) => (
-                    <div key={mood} className="rounded-2xl bg-[#FAF5E6] p-3.5 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[14px] font-extrabold text-[#3D405B]">{mood}</span>
-                        <span className="text-[11px] font-bold text-[#81B29A]">
-                          {items.length} lepak
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                        {items
-                          .flatMap((m) => m.saves)
-                          .slice(0, 5)
-                          .map((s) => (
-                            <StickerImg key={s.id} src={s.imageUrl} alt={s.label} size={52} />
-                          ))}
+              {drawer === "calories" && (
+                <div className="space-y-4">
+                  {/* Goal editor */}
+                  <div className="rounded-2xl bg-[#FAF5E6] p-3.5 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-extrabold text-[#3F735B] uppercase tracking-wider">
+                        {lang === "en" ? "Daily Calorie Goal" : "Sasaran Kalori Harian"}
+                      </span>
+                      <span className="text-[14px] font-extrabold text-[#3D405B] tabular-nums">
+                        {formatKcal(calorieGoal)}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {CALORIE_GOAL_PRESETS.map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          data-haptic="light"
+                          onClick={() => setDailyCalorieGoal(preset)}
+                          className={cn(
+                            "px-2.5 py-1 rounded-full text-[11px] font-bold tabular-nums cursor-pointer",
+                            calorieGoal === preset
+                              ? "bg-[#3F735B] text-white"
+                              : "bg-[#FFFDF7] text-[#3D405B] border border-[#E6DFC5]"
+                          )}
+                        >
+                          {preset.toLocaleString("en-US")}
+                        </button>
+                      ))}
+                    </div>
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const parsed = Number(goalDraft);
+                        if (Number.isFinite(parsed) && parsed > 0) {
+                          setDailyCalorieGoal(parsed);
+                          showToast(lang === "en" ? "Calorie goal saved" : "Sasaran kalori disimpan!");
+                        }
+                      }}
+                      className="flex gap-1.5"
+                    >
+                      <input
+                        type="number"
+                        min={800}
+                        max={5000}
+                        step={50}
+                        value={goalDraft}
+                        onChange={(e) => setGoalDraft(e.target.value)}
+                        className="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-[#FFFDF7] text-[12px] font-bold text-[#3D405B] outline-none border border-[#E6DFC5] tabular-nums"
+                      />
+                      <button
+                        type="submit"
+                        className="px-3.5 py-1.5 rounded-xl bg-[#3D405B] text-white text-[11px] font-bold cursor-pointer"
+                      >
+                        {tr("saveBtn")}
+                      </button>
+                    </form>
+                  </div>
+
+                  {/* Summary metrics */}
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="rounded-2xl bg-[#F4F1DE] p-2.5 text-center">
+                      <p className="text-[15px] font-extrabold text-[#3D405B] tabular-nums leading-none">
+                        {(calorieSeries[0]?.calories ?? 0).toLocaleString("en-US")}
+                      </p>
+                      <p className="text-[9.5px] font-bold text-[#575A76] mt-1">
+                        {lang === "en" ? "Latest day" : "Hari terkini"}
+                      </p>
+                    </div>
+                    <div className="rounded-2xl bg-[#F4F1DE] p-2.5 text-center">
+                      <p className="text-[15px] font-extrabold text-[#3F735B] tabular-nums leading-none">
+                        {avgDailyKcal.toLocaleString("en-US")}
+                      </p>
+                      <p className="text-[9.5px] font-bold text-[#575A76] mt-1">
+                        {lang === "en" ? "Avg / day" : "Purata / hari"}
+                      </p>
+                    </div>
+                    <div className="rounded-2xl bg-[#F4F1DE] p-2.5 text-center">
+                      <p
+                        className={cn(
+                          "text-[15px] font-extrabold tabular-nums leading-none",
+                          (calorieSeries[0]?.calories ?? 0) > calorieGoal
+                            ? "text-[#A8452D]"
+                            : "text-[#3F735B]"
+                        )}
+                      >
+                        {(calorieSeries[0]?.calories ?? 0) > calorieGoal ? "+" : ""}
+                        {((calorieSeries[0]?.calories ?? 0) - calorieGoal).toLocaleString("en-US")}
+                      </p>
+                      <p className="text-[9.5px] font-bold text-[#575A76] mt-1">
+                        {lang === "en" ? "vs goal" : "vs sasaran"}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* 7-day calorie bars */}
+                  <div className="space-y-2">
+                    <p className="text-[10.5px] font-extrabold text-[#575A76] uppercase tracking-wider">
+                      {lang === "en" ? "Last 7 logged days" : "7 hari rekod terkini"}
+                    </p>
+                    <div className="space-y-2">
+                      {calorieSeries.map((day) => {
+                        const over = day.calories > calorieGoal;
+                        const maxRef = Math.max(calorieGoal, ...calorieSeries.map((d) => d.calories), 1);
+                        const barPct = Math.max(6, Math.round((day.calories / maxRef) * 100));
+                        return (
+                          <div key={day.date} className="space-y-1">
+                            <div className="flex items-center justify-between text-[11px] font-bold">
+                              <span className="text-[#3D405B]">
+                                {formatShortDate(day.date, lang)}
+                                <span className="text-[#575A76] font-medium ml-1">
+                                  ({day.mealCount} meja)
+                                </span>
+                              </span>
+                              <span
+                                className={cn(
+                                  "tabular-nums",
+                                  over ? "text-[#A8452D]" : "text-[#3F735B]"
+                                )}
+                              >
+                                {formatKcal(day.calories)}
+                              </span>
+                            </div>
+                            <div className="w-full h-2.5 rounded-full bg-[#ECE6CE] overflow-hidden">
+                              <div
+                                style={{ width: `${barPct}%` }}
+                                className={cn(
+                                  "h-full rounded-full",
+                                  over ? "bg-[#B85037]" : "bg-[#3F735B]"
+                                )}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Low-calorie picks */}
+                  {lowCalSaves.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-[10.5px] font-extrabold text-[#3F735B] uppercase tracking-wider">
+                        {lang === "en" ? "Diet picks (<500 kcal)" : "Pilihan Diet (<500 kcal)"}
+                      </p>
+                      <div className="flex items-stretch gap-2 overflow-x-auto no-scrollbar pb-1">
+                        {lowCalSaves.slice(0, 10).map(({ save, moment }) => (
+                          <button
+                            key={save.id}
+                            type="button"
+                            onClick={() => {
+                              setDrawer(null);
+                              openSaveDetail(moment.id, save.id);
+                            }}
+                            className="w-[92px] shrink-0 rounded-2xl bg-[#FAF5E6] p-2 flex flex-col items-center gap-1 cursor-pointer"
+                          >
+                            <StickerImg src={save.imageUrl} alt={save.label} size={62} />
+                            <span className="text-[10px] font-bold text-[#3D405B] truncate max-w-full">
+                              {save.label}
+                            </span>
+                            <span className="text-[9.5px] font-extrabold text-[#3F735B] bg-[#E8F3ED] px-1.5 py-0.5 rounded-full tabular-nums">
+                              {formatKcal(save.calories ?? 0)}
+                            </span>
+                          </button>
+                        ))}
                       </div>
                     </div>
-                  ))}
+                  )}
                 </div>
               )}
 

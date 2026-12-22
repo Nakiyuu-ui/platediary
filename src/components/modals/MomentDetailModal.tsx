@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Heart, MapPin, Share2, Star, Trash2, X } from "lucide-react";
+import { Flame, Heart, MapPin, Share2, Star, Trash2, X } from "lucide-react";
 import { useDiary } from "@/context/DiaryContext";
+import { formatKcal, sumMomentCalories } from "@/lib/calories";
 import { cn, formatFullDate, formatTime12h, summarizeCategories } from "@/lib/utils";
 import { PlaceBadge } from "@/components/ui/PlaceBadge";
 import { AvatarCircle } from "@/components/ui/AvatarCircle";
@@ -32,6 +33,7 @@ export function MomentDetailModal({
   if (!moment) return null;
 
   const friends = moment.companionIds.map((id) => companionMap.get(id)).filter(Boolean);
+  const totalKcal = sumMomentCalories(moment);
 
   return (
     <motion.div
@@ -57,7 +59,7 @@ export function MomentDetailModal({
               >
                 {moment.placeName}
               </Link>
-              <p className="text-[11.5px] text-[#6D708A]">
+              <p className="text-[11.5px] text-[#575A76]">
                 {formatFullDate(moment.date, lang)} · {formatTime12h(moment.time)}
               </p>
             </div>
@@ -66,18 +68,18 @@ export function MomentDetailModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[#F4EFDC] flex items-center justify-center text-[#6D708A] cursor-pointer shrink-0"
+            className="w-8 h-8 rounded-full bg-[#F4EFDC] flex items-center justify-center text-[#575A76] cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <p className="text-[12px] text-[#6D708A] flex items-center gap-1">
-          <MapPin className="w-3.5 h-3.5 text-[#E07A5F] shrink-0" />
+        <p className="text-[12px] text-[#575A76] flex items-center gap-1">
+          <MapPin className="w-3.5 h-3.5 text-[#A8452D] shrink-0" />
           <span>{moment.placeAddress}</span>
         </p>
 
-        {/* Sticker grid */}
+        {/* Square photo / sticker grid */}
         <div className="pd-tray p-4 grid grid-cols-2 gap-3">
           {moment.saves.map((s, idx) => (
             <button
@@ -87,23 +89,38 @@ export function MomentDetailModal({
               className="flex flex-col items-center gap-1 cursor-pointer"
             >
               <StickerImg src={s.imageUrl} alt={s.label} size={112} rotate={idx % 2 === 0 ? -2.5 : 2.5} />
-              <span className="font-hand text-[19px] text-[#3D405B] leading-none">
+              <span className="font-hand text-[19px] text-[#3D405B] leading-none mt-0.5">
                 {s.label}
               </span>
-              <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#E07A5F]/75">
-                {s.category}
-              </span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#A8452D]/80">
+                  {s.category}
+                </span>
+                {typeof s.calories === "number" && (
+                  <span className="text-[9.5px] font-extrabold text-[#3F735B] bg-[#E8F3ED] px-1.5 py-0.5 rounded-full tabular-nums">
+                    {formatKcal(s.calories)}
+                  </span>
+                )}
+              </div>
             </button>
           ))}
         </div>
 
-        <div className="flex items-center justify-between text-[12px]">
-          <span className="font-bold text-[#6D708A]">
-            {summarizeCategories(moment.saves, lang)}
-          </span>
+        <div className="flex items-center justify-between gap-2 text-[12px] flex-wrap">
+          <div className="flex items-center gap-2">
+            <span className="font-bold text-[#575A76]">
+              {summarizeCategories(moment.saves, lang)}
+            </span>
+            {totalKcal > 0 && (
+              <span className="inline-flex items-center gap-0.5 px-2.5 py-0.5 rounded-full bg-[#E8F3ED] text-[#3F735B] text-[11px] font-extrabold tabular-nums">
+                <Flame className="w-3 h-3" />
+                {formatKcal(totalKcal)}
+              </span>
+            )}
+          </div>
           <div className="flex items-center gap-2">
             {moment.mood && (
-              <span className="px-2.5 py-0.5 rounded-full bg-[#FDECE6] text-[#E07A5F] text-[11px] font-bold">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#FDECE6] text-[#A8452D] text-[11px] font-bold">
                 {moment.mood}
               </span>
             )}

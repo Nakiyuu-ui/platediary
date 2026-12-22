@@ -11,7 +11,7 @@ export function BottomNav() {
   const pathname = usePathname();
   const { tr, openCapture } = useDiary();
 
-  const items = [
+  const leftItems = [
     {
       href: "/",
       label: tr("navTable"),
@@ -24,6 +24,9 @@ export function BottomNav() {
       icon: Stamp,
       active: pathname.startsWith("/stamps"),
     },
+  ];
+
+  const rightItems = [
     {
       href: "/tools",
       label: tr("navTools"),
@@ -38,40 +41,47 @@ export function BottomNav() {
     },
   ];
 
-  return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-full max-w-[430px] px-4 pointer-events-none">
-      <div className="flex items-center gap-2.5 justify-between pointer-events-auto">
-        <nav
-          aria-label="Primary navigation"
-          className="flex-1 flex items-center justify-between bg-[#FFFDF7]/92 backdrop-blur-xl rounded-full p-1.5 shadow-[0_12px_34px_-10px_rgba(61,64,91,0.28),0_2px_8px_rgba(61,64,91,0.08)] border border-white/80"
+  const renderLink = (item: (typeof leftItems)[number]) => {
+    const Icon = item.icon;
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        data-haptic="light"
+        className={cn(
+          "relative flex-1 flex flex-col items-center justify-center py-2 px-1 rounded-full transition-colors min-w-0",
+          item.active ? "text-[#A8452D]" : "text-[#575A76] hover:text-[#3D405B]"
+        )}
+      >
+        {item.active && (
+          <motion.span
+            layoutId="pd-bottom-nav-pill"
+            transition={{ type: "spring", stiffness: 420, damping: 32 }}
+            className="absolute inset-0 bg-[#FDECE6] rounded-full -z-10"
+          />
+        )}
+        <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={item.active ? 2.4 : 1.9} />
+        <span
+          className={cn(
+            "text-[10px] mt-0.5 leading-none whitespace-nowrap",
+            item.active ? "font-bold" : "font-medium"
+          )}
         >
-          {items.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                data-haptic="light"
-                className={cn(
-                  "relative flex-1 flex flex-col items-center justify-center py-2 px-1.5 rounded-full transition-colors",
-                  item.active ? "text-[#A8452D]" : "text-[#575A76] hover:text-[#3D405B]"
-                )}
-              >
-                {item.active && (
-                  <motion.span
-                    layoutId="pd-bottom-nav-pill"
-                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 bg-[#FDECE6] rounded-full -z-10"
-                  />
-                )}
-                <Icon className="w-[18px] h-[18px]" strokeWidth={item.active ? 2.4 : 1.9} />
-                <span className={cn("text-[10px] mt-0.5 leading-none", item.active ? "font-bold" : "font-medium")}>
-                  {item.label}
-                </span>
-              </Link>
-            );
-          })}
-        </nav>
+          {item.label}
+        </span>
+      </Link>
+    );
+  };
+
+  return (
+    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-full max-w-[430px] px-3.5 pointer-events-none">
+      <nav
+        aria-label="Primary navigation"
+        className="pointer-events-auto flex items-center justify-between gap-1 bg-[#FFFDF7]/95 backdrop-blur-xl rounded-[28px] px-2 py-1.5 shadow-[0_12px_34px_-10px_rgba(61,64,91,0.28),0_2px_8px_rgba(61,64,91,0.08)] border border-white/85"
+      >
+        <div className="flex-1 flex items-center gap-0.5 min-w-0">
+          {leftItems.map(renderLink)}
+        </div>
 
         <motion.button
           type="button"
@@ -80,12 +90,16 @@ export function BottomNav() {
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.92 }}
           onClick={() => openCapture()}
-          aria-label="Capture food moment"
-          className="w-[58px] h-[58px] rounded-full bg-[#B85037] text-white flex items-center justify-center shrink-0 shadow-[0_12px_26px_-6px_rgba(61,64,91,0.58),0_4px_10px_rgba(61,64,91,0.12)] border-[2.5px] border-white/90 cursor-pointer"
+          aria-label="Tangkap gambo makan"
+          className="relative -mt-7 mb-0.5 mx-1 w-[68px] h-[68px] rounded-full bg-[#B85037] text-white flex items-center justify-center shrink-0 shadow-[0_14px_28px_-6px_rgba(184,80,55,0.58),0_4px_12px_rgba(61,64,91,0.2)] border-[3.5px] border-[#FFFDF7] cursor-pointer"
         >
-          <Camera className="w-6 h-6" strokeWidth={2.2} />
+          <Camera className="w-8 h-8" strokeWidth={2.2} />
         </motion.button>
-      </div>
+
+        <div className="flex-1 flex items-center gap-0.5 min-w-0">
+          {rightItems.map(renderLink)}
+        </div>
+      </nav>
     </div>
   );
 }

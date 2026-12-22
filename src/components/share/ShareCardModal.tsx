@@ -6,6 +6,8 @@ import { Download, X } from "lucide-react";
 import { useDiary } from "@/context/DiaryContext";
 import type { ShareCardTarget } from "@/lib/types";
 import { cn, formatFullDate, formatTime12h } from "@/lib/utils";
+import { formatKcal, sumMomentCalories } from "@/lib/calories";
+import { isSquarePhoto } from "@/components/ui/StickerImg";
 
 type CardTheme = "eggshell" | "receipt" | "indigo";
 type Aspect = "4:5" | "9:16";
@@ -58,10 +60,12 @@ export function ShareCardModal({
     }
     const m = moments.find((x) => x.id === target.momentId) ?? moments[0];
     const friends = m?.companionIds.map((id) => companionMap.get(id)?.name).filter(Boolean).join(", ");
+    const mealKcal = m ? sumMomentCalories(m) : 0;
+    const baseSub = friends ? `ngan ${friends}` : m?.placeAddress ?? "Semua sedap kome!";
     return {
       eyebrow: m ? `${formatFullDate(m.date, lang)} · ${formatTime12h(m.time)}` : "MAKANPADIA.",
       title: m?.placeName ?? "MakanPaDia.",
-      subtitle: friends ? `ngan ${friends}` : m?.placeAddress ?? "Semua sedap kome!",
+      subtitle: mealKcal > 0 ? `${baseSub} · ${formatKcal(mealKcal)}` : baseSub,
       quote: m?.notes || "Semua sedap kome, rugi tak simpan!",
       stickers: m?.saves.slice(0, 4) ?? [],
     };
@@ -123,7 +127,7 @@ export function ShareCardModal({
 
       ctx.fillStyle = muted;
       ctx.font = "600 28px system-ui, sans-serif";
-      ctx.fillText(data.subtitle.slice(0, 42), W / 2, aspect === "9:16" ? 345 : 292);
+      ctx.fillText(data.subtitle.slice(0, 46), W / 2, aspect === "9:16" ? 345 : 292);
 
       const trayY = aspect === "9:16" ? 440 : 350;
       const trayH = aspect === "9:16" ? 720 : 480;
@@ -147,22 +151,54 @@ export function ShareCardModal({
 
         imgs.forEach((img, idx) => {
           if (!img) return;
+          const s = data.stickers[idx];
           const r = Math.floor(idx / cols);
           const c = idx % cols;
           const cx = 130 + c * cellW + cellW / 2;
           const cy = trayY + 20 + r * cellH + cellH / 2 - 14;
+          const sq = isSquarePhoto(s.imageUrl);
           ctx.save();
           ctx.translate(cx, cy);
           ctx.rotate((idx % 2 === 0 ? -4 : 4) * (Math.PI / 180));
-          ctx.drawImage(img, -stickerSize / 2, -stickerSize / 2, stickerSize, stickerSize);
+          if (sq) {
+            const half = stickerSize / 2;
+            const pad = 10;
+            ctx.fillStyle = "#FFFFFF";
+            ctx.shadowColor = "rgba(61,64,91,0.22)";
+            ctx.shadowBlur = 18;
+            ctx.shadowOffsetY = 8;
+            ctx.beginPath();
+            ctx.roundRect(-half - pad, -half - pad, stickerSize + pad * 2, stickerSize + pad * 2, 26);
+            ctx.fill();
+            ctx.shadowColor = "transparent";
+            ctx.beginPath();
+            ctx.roundRect(-half, -half, stickerSize, stickerSize, 20);
+            ctx.clip();
+            const natW = img.naturalWidth || 1;
+            const natH = img.naturalHeight || 1;
+            const side = Math.min(natW, natH);
+            ctx.drawImage(
+              img,
+              (natW - side) / 2,
+              (natH - side) / 2,
+              side,
+              side,
+              -half,
+              -half,
+              stickerSize,
+              stickerSize
+            );
+          } else {
+            ctx.drawImage(img, -stickerSize / 2, -stickerSize / 2, stickerSize, stickerSize);
+          }
           ctx.restore();
 
           ctx.fillStyle = theme === "indigo" ? "#F4F1DE" : "#3D405B";
           ctx.font = "italic 600 26px system-ui, sans-serif";
           ctx.fillText(
-            data.stickers[idx].label.slice(0, 18),
+            s.label.slice(0, 18),
             cx,
-            cy + stickerSize / 2 + 22
+            cy + stickerSize / 2 + (sq ? 34 : 22)
           );
         });
       }

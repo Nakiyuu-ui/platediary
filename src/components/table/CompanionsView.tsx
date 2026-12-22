@@ -216,13 +216,13 @@ export function CompanionsView() {
                 </p>
                 <p className="text-[10.5px] font-semibold text-[#7F8199] mt-0.5 truncate">
                   {tr("times", { count: times })} ·{" "}
-                  {tr("last", { when: formatRelativeLabel(lastDate, "2026-12-20", lang).toLowerCase() })}
+                  {tr("last", { when: formatRelativeLabel(lastDate, todayLocalDate(), lang).toLowerCase() })}
                 </p>
               </div>
             </div>
 
             {previewSaves.length > 0 && (
-              <div className="flex items-center -space-x-4 shrink-0 pr-1">
+              <div className="flex items-center -space-x-3 shrink-0 pr-1">
                 {previewSaves.map((s, i) => (
                   <StickerImg
                     key={s.id}
@@ -273,7 +273,7 @@ export function CompanionsView() {
                   required
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  placeholder="Name (e.g. Amira)"
+                  placeholder={lang === "en" ? "Name (e.g. Aina Najwa)" : "Nama (cth: Aina Najwa)"}
                   className="w-full px-4 py-2.5 rounded-2xl bg-[#F4F1DE] text-[14px] font-medium outline-none focus:ring-2 focus:ring-[#E07A5F]/30"
                 />
                 <input

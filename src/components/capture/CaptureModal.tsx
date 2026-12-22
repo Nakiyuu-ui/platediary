@@ -7,6 +7,7 @@ import {
   Check,
   ChevronDown,
   Crop,
+  Flame,
   Focus,
   ImagePlus,
   Layers,
@@ -14,12 +15,18 @@ import {
   Paintbrush,
   Plus,
   Sparkles,
+  Square,
   Star,
   X,
   Zap,
 } from "lucide-react";
 import { useDiary } from "@/context/DiaryContext";
 import type { CapturePreset, PlaceStamp, SaveCategory } from "@/lib/types";
+import {
+  DISH_CALORIE_PRESETS,
+  estimateCaloriesForDish,
+  formatKcal,
+} from "@/lib/calories";
 import {
   BADGE_COLORS,
   cn,
@@ -29,6 +36,7 @@ import {
   uid,
 } from "@/lib/utils";
 import {
+  createSquarePhotoDataUrl,
   cropImageRegion,
   extractRawCutout,
   preloadCutoutModel,
@@ -40,7 +48,7 @@ import { triggerFeedback } from "@/lib/haptics";
 import { InteractiveCropper } from "./InteractiveCropper";
 import { TouchupCanvasModal } from "./TouchupCanvasModal";
 
-type CutoutMode = "ai" | "fast";
+type CutoutMode = "square" | "ai" | "fast";
 type Step = "pick" | "crop" | "lifting" | "save";
 
 interface DraftSticker {
@@ -51,6 +59,7 @@ interface DraftSticker {
   imageUrl: string;
   label: string;
   category: SaveCategory;
+  calories: string;
   tags: string;
   keep: boolean;
   isolateMain: boolean;
@@ -61,6 +70,7 @@ interface LiftItem {
   blob: Blob;
   label?: string;
   category?: SaveCategory;
+  calories?: number;
 }
 
 const MOOD_PRESETS_PRK = [
@@ -71,8 +81,8 @@ const MOOD_PRESETS_PRK = [
   "Raikan Kome",
 ];
 
-const DEFAULT_RECT: NormalizedRect = { x: 0.12, y: 0.12, w: 0.76, h: 0.76 };
-const AUTO_RECT: NormalizedRect = { x: 0.06, y: 0.06, w: 0.88, h: 0.88 };
+const DEFAULT_RECT: NormalizedRect = { x: 0.08, y: 0.08, w: 0.84, h: 0.84 };
+const AUTO_RECT: NormalizedRect = { x: 0.04, y: 0.04, w: 0.92, h: 0.92 };
 
 interface CaptureModalProps {
   preset: CapturePreset | null;
@@ -101,9 +111,7 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
   const lastJobRef = useRef<(() => Promise<LiftItem[]>) | null>(null);
 
   const [step, setStep] = useState<Step>("pick");
-  const [cutoutMode, setCutoutMode] = useState<CutoutMode>(
-    settings.fastCutoutDefault ? "fast" : "ai"
-  );
+  const [cutoutMode, setCutoutMode] = useState<CutoutMode>("square");
   const [progressMsg, setProgressMsg] = useState("");
   const [progressPct, setProgressPct] = useState(0);
 
@@ -119,7 +127,7 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
     : undefined;
   const [placeQuery, setPlaceQuery] = useState(defaultPlace?.name ?? "");
   const [selectedPlace, setSelectedPlace] = useState<PlaceStamp | null>(defaultPlace ?? null);
-  const [newPlaceAddr, setNewPlaceAddr] = useState("Malaysia");
+  const [newPlaceAddr, setNewPlaceAddr] = useState("Seri Manjung, Perak");
   const [nominatimResults, setNominatimResults] = useState<
     Array<{ name: string; address: string; lat: number; lng: number }>
   >([]);
@@ -191,6 +199,30 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
       };
 
       const processOne = async (it: LiftItem, i: number): Promise<DraftSticker> => {
+        const label = it.label ?? `Hidangan ${i + 1}`;
+        const category = it.category ?? "food";
+        const kcal = String(it.calories ?? estimateCaloriesForDish(label, category));
+
+        if (mode === "square") {
+          const squareUrl = await createSquarePhotoDataUrl(it.blob, 420);
+          ratios[i] = 1;
+          setProgressPct(Math.round((ratios.reduce((a, b) => a + b, 0) / total) * 100));
+          return {
+            id: uid("draft"),
+            rawCutoutUrl: squareUrl,
+            sourceCropUrl: squareUrl,
+            cleanedCutoutUrl: squareUrl,
+            imageUrl: squareUrl,
+            label,
+            category,
+            calories: kcal,
+            tags: "",
+            keep: true,
+            isolateMain: true,
+            engine: "square",
+          };
+        }
+
         const raw = await extractRawCutout(it.blob, {
           mode,
           removeBgApiKey: mode === "ai" ? settings.removeBgApiKey : undefined,
@@ -208,8 +240,9 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
           sourceCropUrl: raw.sourceCropUrl,
           cleanedCutoutUrl: refined.cleanedCutoutUrl,
           imageUrl: refined.stickerUrl,
-          label: it.label ?? `Hidangan ${i + 1}`,
-          category: it.category ?? "food",
+          label,
+          category,
+          calories: kcal,
           tags: "",
           keep: true,
           isolateMain: true,
@@ -218,7 +251,7 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
       };
 
       let out: DraftSticker[] = [];
-      if (mode === "fast") {
+      if (mode === "fast" || mode === "square") {
         out = await Promise.all(items.map((it, i) => processOne(it, i)));
       } else {
         for (let i = 0; i < items.length; i++) {
@@ -247,13 +280,14 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
 
   const buildCropJob =
     (url: string, rects: NormalizedRect[], sample: boolean) => async (): Promise<LiftItem[]> => {
-      const sampleLabels = ["Spanish Latte", "Iced Matcha", "Butter Croissant", "Hidangan 4"];
-      const sampleCats: SaveCategory[] = ["drink", "drink", "food", "food"];
+      const sampleLabels = ["Nasi Kandar MJ Kuah Banjir", "Hidangan 2", "Hidangan 3", "Hidangan 4"];
+      const sampleCals = [720, 520, 480, 450];
       const blobs = await Promise.all(rects.map((r) => cropImageRegion(url, r, 540)));
       return blobs.map((blob, i) => ({
         blob,
         label: sample ? sampleLabels[i] ?? `Hidangan ${i + 1}` : `Hidangan ${i + 1}`,
-        category: sample ? sampleCats[i] ?? "food" : "food",
+        category: "food",
+        calories: sample ? sampleCals[i] ?? 520 : undefined,
       }));
     };
 
@@ -334,12 +368,8 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
 
   const handleSampleTable = () => {
     setIsSamplePhoto(true);
-    setPhotoUrl("/avatars/usual-together.png", false);
-    setCropRects([
-      { x: 0.29, y: 0.31, w: 0.21, h: 0.3 },
-      { x: 0.49, y: 0.25, w: 0.21, h: 0.29 },
-      { x: 0.5, y: 0.61, w: 0.33, h: 0.28 },
-    ]);
+    setPhotoUrl("/dishes/mj-review-5.jpg", false);
+    setCropRects([{ x: 0.06, y: 0.06, w: 0.88, h: 0.88 }]);
     setStep("crop");
   };
 
@@ -351,19 +381,25 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
   const handleNominatimSearch = async () => {
     const q = placeQuery.trim();
     if (!q) return;
-    try {
+    const queryNominatim = async (suffix: string) => {
       const res = await fetch(
         `https://nominatim.openstreetmap.org/search?format=json&limit=4&q=${encodeURIComponent(
-          q + " Malaysia"
+          q + suffix
         )}`
       );
-      if (!res.ok) return;
-      const data = (await res.json()) as Array<{
+      if (!res.ok) return [];
+      return (await res.json()) as Array<{
         display_name: string;
         lat: string;
         lon: string;
         name?: string;
       }>;
+    };
+    try {
+      let data = await queryNominatim(" Seri Manjung Perak Malaysia");
+      if (data.length === 0) {
+        data = await queryNominatim(" Malaysia");
+      }
       setNominatimResults(
         data.map((d) => ({
           name: d.name || d.display_name.split(",")[0],
@@ -404,13 +440,13 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
     let newPlace: PlaceStamp | undefined;
 
     if (!placeToUse) {
-      const nm = placeQuery.trim() || "Port Sedap Kome";
+      const nm = placeQuery.trim() || "Port Seri Manjung";
       newPlace = {
         id: uid("p"),
         name: nm,
-        address: newPlaceAddr.trim() || "Malaysia",
-        lat: 3.139 + (Math.random() - 0.5) * 0.04,
-        lng: 101.6869 + (Math.random() - 0.5) * 0.04,
+        address: newPlaceAddr.trim() || "Seri Manjung, Perak",
+        lat: 4.199 + (Math.random() - 0.5) * 0.012,
+        lng: 100.664 + (Math.random() - 0.5) * 0.012,
         initials: makeInitials(nm),
         color: BADGE_COLORS[places.length % BADGE_COLORS.length],
         countryCode: "MY",
@@ -440,19 +476,28 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
       rating,
       isFavorite: false,
       createdAt: new Date().toISOString(),
-      saves: kept.map((d) => ({
-        id: uid("s"),
-        momentId,
-        imageUrl: d.imageUrl,
-        label: d.label.trim() || "Hidangan",
-        category: d.category,
-        tags: d.tags
-          .split(",")
-          .map((t) => t.trim().toLowerCase().replace(/^#/, ""))
-          .filter(Boolean),
-        collectionIds: [],
-        createdAt: new Date().toISOString(),
-      })),
+      saves: kept.map((d) => {
+        const rawCal = d.calories.trim();
+        const parsedCal = rawCal === "" ? undefined : Number(rawCal);
+        const cleanCal =
+          parsedCal !== undefined && Number.isFinite(parsedCal) && parsedCal >= 0
+            ? Math.min(10000, Math.round(parsedCal))
+            : undefined;
+        return {
+          id: uid("s"),
+          momentId,
+          imageUrl: d.imageUrl,
+          label: d.label.trim() || "Hidangan",
+          category: d.category,
+          ...(cleanCal !== undefined ? { calories: cleanCal } : {}),
+          tags: d.tags
+            .split(",")
+            .map((t) => t.trim().toLowerCase().replace(/^#/, ""))
+            .filter(Boolean),
+          collectionIds: [],
+          createdAt: new Date().toISOString(),
+        };
+      }),
     };
 
     try {
@@ -464,13 +509,18 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
       L(
         `Dah simpan ${kept.length} gambo kat ${placeToUse.name}!`,
         `${kept.length} gambar disimpan di ${placeToUse.name}!`,
-        `Saved ${kept.length} sticker${kept.length > 1 ? "s" : ""} at ${placeToUse.name}!`
+        `Saved ${kept.length} dish${kept.length > 1 ? "es" : ""} at ${placeToUse.name}!`
       )
     );
     onClose();
   };
 
-  const keptCount = drafts.filter((d) => d.keep).length;
+  const keptDrafts = drafts.filter((d) => d.keep);
+  const keptCount = keptDrafts.length;
+  const totalDraftCalories = keptDrafts.reduce((sum, d) => {
+    const n = Number(d.calories);
+    return sum + (Number.isFinite(n) && n > 0 ? Math.round(n) : 0);
+  }, 0);
   const activeTouchup = drafts.find((d) => d.id === touchupDraftId);
 
   const extrasSummary = [
@@ -480,13 +530,15 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
   ].join(" · ");
 
   const engineBadge = (e: DraftSticker["engine"]) =>
-    e === "removebg"
-      ? "Poof AI"
-      : e === "fast_subject"
-        ? "Kilat"
-        : e === "color_fallback"
-          ? "Offline"
-          : "AI";
+    e === "square"
+      ? L("Persegi", "Persegi", "Square")
+      : e === "removebg"
+        ? "Poof AI"
+        : e === "fast_subject"
+          ? "Kilat"
+          : e === "color_fallback"
+            ? "Offline"
+            : "AI";
 
   const catLabel = (cat: SaveCategory) =>
     cat === "food"
@@ -498,13 +550,25 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
   /* ---------- Reusable pieces ---------- */
 
   const modeToggle = (
-    <div className="flex items-center gap-1 bg-[#FFFDF7] p-1 rounded-full border border-[#E6DFC5] shadow-sm w-fit">
+    <div className="flex items-center gap-1 bg-[#FFFDF7] p-1 rounded-full border border-[#E6DFC5] shadow-sm w-fit flex-wrap">
+      <button
+        type="button"
+        data-haptic="light"
+        onClick={() => setCutoutMode("square")}
+        className={cn(
+          "px-2.5 py-1.5 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer transition-colors",
+          cutoutMode === "square" ? "bg-[#3D405B] text-white shadow-sm" : "text-[#3D405B]"
+        )}
+      >
+        <Square className="w-3 h-3" />
+        {L("Persegi", "Persegi", "Square")}
+      </button>
       <button
         type="button"
         data-haptic="light"
         onClick={() => setCutoutMode("ai")}
         className={cn(
-          "px-3 py-1.5 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer transition-colors",
+          "px-2.5 py-1.5 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer transition-colors",
           cutoutMode === "ai" ? "bg-[#E07A5F] text-white shadow-sm" : "text-[#3D405B]"
         )}
       >
@@ -516,12 +580,12 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
         data-haptic="light"
         onClick={() => setCutoutMode("fast")}
         className={cn(
-          "px-3 py-1.5 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer transition-colors",
+          "px-2.5 py-1.5 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer transition-colors",
           cutoutMode === "fast" ? "bg-[#3F735B] text-white shadow-sm" : "text-[#3D405B]"
         )}
       >
         <Zap className="w-3 h-3" />
-        {L("Kilat <1s", "Kilat <1s", "Instant <1s")}
+        {L("Kilat", "Kilat", "Fast")}
       </button>
     </div>
   );
@@ -536,7 +600,7 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
           onClick={() => updateDraft(d.id, { category: cat })}
           className={cn(
             "px-2.5 py-1 rounded-full text-[10.5px] font-bold cursor-pointer",
-            d.category === cat ? "bg-[#E07A5F] text-white" : "bg-[#F7EFD9] text-[#6D708A]"
+            d.category === cat ? "bg-[#E07A5F] text-white" : "bg-[#F7EFD9] text-[#575A76]"
           )}
         >
           {catLabel(cat)}
@@ -552,7 +616,7 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
       className={cn(
         "py-1.5 px-2.5 rounded-full text-[10px] font-extrabold inline-flex items-center justify-center gap-1 cursor-pointer border",
         d.isolateMain
-          ? "bg-[#FDECE6] text-[#E07A5F] border-[#E07A5F]/30"
+          ? "bg-[#FDECE6] text-[#A8452D] border-[#E07A5F]/30"
           : "bg-[#F4F1DE] text-[#3D405B] border-[#E6DFC5]"
       )}
     >
@@ -584,6 +648,46 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
       placeholder={L("Nama hidangan", "Nama hidangan", "Dish name")}
       className="w-full px-3 py-2 rounded-xl bg-[#F4F1DE] text-[13px] font-bold text-[#3D405B] outline-none"
     />
+  );
+
+  const calorieEditor = (d: DraftSticker) => (
+    <div className="space-y-1.5">
+      <div className="flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-1 text-[10.5px] font-extrabold text-[#3F735B] shrink-0">
+          <Flame className="w-3 h-3" />
+          kcal
+        </span>
+        <input
+          type="number"
+          min={0}
+          max={10000}
+          step={10}
+          value={d.calories}
+          onChange={(e) => updateDraft(d.id, { calories: e.target.value })}
+          placeholder="cth: 520"
+          aria-label={L("Kalori (kcal)", "Kalori (kcal)", "Calories (kcal)")}
+          className="w-24 px-2.5 py-1.5 rounded-xl bg-[#F4F1DE] text-[12px] font-bold text-[#3D405B] outline-none tabular-nums"
+        />
+      </div>
+      <div className="flex flex-wrap gap-1">
+        {DISH_CALORIE_PRESETS.map((preset) => (
+          <button
+            key={preset}
+            type="button"
+            data-haptic="light"
+            onClick={() => updateDraft(d.id, { calories: String(preset) })}
+            className={cn(
+              "px-2 py-0.5 rounded-full text-[9.5px] font-bold tabular-nums cursor-pointer",
+              d.calories === String(preset)
+                ? "bg-[#3F735B] text-white"
+                : "bg-[#F7EFD9] text-[#3D405B]"
+            )}
+          >
+            {preset}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 
   return (
@@ -687,23 +791,23 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/avatars/usual-together.png"
-                alt="Sample table"
-                className="w-14 h-14 rounded-2xl object-cover shrink-0"
+                src="/dishes/mj-review-5.jpg"
+                alt="Nasi Kandar MJ"
+                className="w-14 h-14 rounded-2xl object-cover shrink-0 border-2 border-white shadow-sm"
               />
               <div className="min-w-0 flex-1">
-                <p className="text-[13.5px] font-extrabold text-[#E07A5F]">
+                <p className="text-[13.5px] font-extrabold text-[#A8452D]">
                   {tr("trySample")}
                 </p>
-                <p className="text-[11px] text-[#6D708A]">
+                <p className="text-[11px] text-[#575A76]">
                   {L(
-                    "Terai kepit & buang latar kopi ais + croissant",
-                    "Cuba potong & buang latar kopi ais + croissant",
-                    "Try cropping & cutting out iced coffee + croissant"
+                    "Terai masuk foto persegi Nasi Kandar MJ + kira kalori",
+                    "Cuba foto persegi Nasi Kandar MJ + kira kalori",
+                    "Try square Nasi Kandar MJ photo + calorie log"
                   )}
                 </p>
               </div>
-              <Crop className="w-4 h-4 text-[#E07A5F] shrink-0" />
+              <Crop className="w-4 h-4 text-[#A8452D] shrink-0" />
             </button>
           </div>
         )}
@@ -711,7 +815,7 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
         {/* CROP */}
         {step === "crop" && tablePhotoUrl && (
           <div className="space-y-3 pb-5">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               {modeToggle}
               <button
                 type="button"
@@ -720,7 +824,9 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
                 className="shrink-0 inline-flex items-center gap-1 px-3 py-2 rounded-full bg-[#3D405B] text-[#F4F1DE] text-[11px] font-extrabold shadow-sm cursor-pointer"
               >
                 <Zap className="w-3.5 h-3.5 text-[#F2CC8F]" />
-                {L("Potong Terus (Auto)", "Potong Terus (Auto)", "Auto-Cut")}
+                {cutoutMode === "square"
+                  ? L("Terus Persegi", "Terus Persegi", "Quick Square")
+                  : L("Potong Terus (Auto)", "Potong Terus (Auto)", "Auto-Cut")}
               </button>
             </div>
 
@@ -747,10 +853,16 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
                 id="btn-lift-stickers"
                 data-haptic="shutter"
                 onClick={handleLiftFromCrops}
-                className="flex-1 py-3 rounded-full bg-[#E07A5F] text-white text-[13.5px] font-extrabold shadow-md cursor-pointer inline-flex items-center justify-center gap-1.5"
+                className="flex-1 py-3 rounded-full bg-[#B85037] text-white text-[13.5px] font-extrabold shadow-md cursor-pointer inline-flex items-center justify-center gap-1.5"
               >
-                <Sparkles className="w-4 h-4" />
-                {tr("liftCount", { count: cropRects.length })}
+                {cutoutMode === "square" ? <Square className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
+                {cutoutMode === "square"
+                  ? L(
+                      `Guna ${cropRects.length} Foto Persegi`,
+                      `Guna ${cropRects.length} Foto Persegi`,
+                      `Use ${cropRects.length} Square Photo${cropRects.length > 1 ? "s" : ""}`
+                    )
+                  : tr("liftCount", { count: cropRects.length })}
               </button>
             </div>
           </div>
@@ -802,18 +914,32 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
             {drafts.length === 1 ? (
               (() => {
                 const d = drafts[0];
+                const isSquare = d.engine === "square";
                 return (
                   <div className="pd-card p-3 space-y-2.5">
-                    <div className="w-full h-[200px] pd-checkerboard rounded-2xl p-2 flex items-center justify-center relative">
-                      <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded-full bg-[#3D405B]/80 text-[#F4F1DE] text-[8px] font-bold uppercase tracking-wider">
+                    <div
+                      className={cn(
+                        "w-full rounded-2xl flex items-center justify-center relative overflow-hidden",
+                        isSquare ? "h-[210px] bg-[#FAF5E6] p-2" : "h-[200px] pd-checkerboard p-2"
+                      )}
+                    >
+                      <span className="absolute top-2 left-2 z-10 px-1.5 py-0.5 rounded-full bg-[#3D405B]/85 text-[#F4F1DE] text-[8.5px] font-bold uppercase tracking-wider">
                         {engineBadge(d.engine)}
                       </span>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={d.imageUrl} alt={d.label} className="w-full h-full object-contain" />
+                      <img
+                        src={d.imageUrl}
+                        alt={d.label}
+                        className={
+                          isSquare
+                            ? "w-[190px] h-[190px] object-cover rounded-2xl border-2 border-white shadow-md"
+                            : "w-full h-full object-contain"
+                        }
+                      />
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {isolateButton(d, false)}
-                      {touchupButton(d, false)}
+                      {!isSquare && isolateButton(d, false)}
+                      {!isSquare && touchupButton(d, false)}
                       <button
                         type="button"
                         onClick={handleBackToCrop}
@@ -825,49 +951,67 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
                     </div>
                     {nameInput(d)}
                     {categoryPills(d)}
+                    {calorieEditor(d)}
                   </div>
                 );
               })()
             ) : (
               <div className="space-y-2.5">
-                {drafts.map((d) => (
-                  <div
-                    key={d.id}
-                    className={cn(
-                      "pd-card-sm p-2.5 flex items-stretch gap-3 transition-opacity",
-                      !d.keep && "opacity-45"
-                    )}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => updateDraft(d.id, { keep: !d.keep })}
-                      className="relative w-[108px] h-[108px] shrink-0 pd-checkerboard rounded-2xl p-1.5 flex items-center justify-center cursor-pointer"
-                      aria-label="Toggle keep"
+                {drafts.map((d) => {
+                  const isSquare = d.engine === "square";
+                  return (
+                    <div
+                      key={d.id}
+                      className={cn(
+                        "pd-card-sm p-2.5 flex items-start gap-3 transition-opacity",
+                        !d.keep && "opacity-45"
+                      )}
                     >
-                      <span
+                      <button
+                        type="button"
+                        onClick={() => updateDraft(d.id, { keep: !d.keep })}
                         className={cn(
-                          "absolute top-1 right-1 w-5 h-5 rounded-full flex items-center justify-center text-white shadow",
-                          d.keep ? "bg-[#81B29A]" : "bg-[#9193A8]"
+                          "relative w-[104px] h-[104px] shrink-0 rounded-2xl flex items-center justify-center cursor-pointer overflow-hidden",
+                          isSquare ? "bg-[#FAF5E6] p-1" : "pd-checkerboard p-1.5"
                         )}
+                        aria-label="Toggle keep"
                       >
-                        {d.keep ? <Check className="w-3 h-3" /> : <X className="w-3 h-3" />}
-                      </span>
-                      <span className="absolute top-1 left-1 px-1 py-0.5 rounded-full bg-[#3D405B]/80 text-[#F4F1DE] text-[7px] font-bold uppercase tracking-wider">
-                        {engineBadge(d.engine)}
-                      </span>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={d.imageUrl} alt={d.label} className="w-full h-full object-contain" />
-                    </button>
-                    <div className="flex-1 min-w-0 space-y-1.5">
-                      {nameInput(d)}
-                      {categoryPills(d)}
-                      <div className="flex items-center gap-1.5">
-                        {isolateButton(d, true)}
-                        {touchupButton(d, true)}
+                        <span
+                          className={cn(
+                            "absolute top-1.5 right-1.5 z-10 w-5 h-5 rounded-full flex items-center justify-center text-white shadow",
+                            d.keep ? "bg-[#3F735B]" : "bg-[#9193A8]"
+                          )}
+                        >
+                          {d.keep ? <Check className="w-3 h-3" /> : <X className="w-3 h-3" />}
+                        </span>
+                        <span className="absolute top-1.5 left-1.5 z-10 px-1 py-0.5 rounded-full bg-[#3D405B]/85 text-[#F4F1DE] text-[7px] font-bold uppercase tracking-wider">
+                          {engineBadge(d.engine)}
+                        </span>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={d.imageUrl}
+                          alt={d.label}
+                          className={
+                            isSquare
+                              ? "w-full h-full object-cover rounded-xl border border-white"
+                              : "w-full h-full object-contain"
+                          }
+                        />
+                      </button>
+                      <div className="flex-1 min-w-0 space-y-1.5">
+                        {nameInput(d)}
+                        {categoryPills(d)}
+                        {calorieEditor(d)}
+                        {!isSquare && (
+                          <div className="flex items-center gap-1.5">
+                            {isolateButton(d, true)}
+                            {touchupButton(d, true)}
+                          </div>
+                        )}
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
 
@@ -881,7 +1025,7 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
 
             {/* Place */}
             <div className="pd-card-sm p-3.5 space-y-2">
-              <label className="text-[11px] font-extrabold text-[#E07A5F] uppercase tracking-wider flex items-center gap-1">
+              <label className="text-[11px] font-extrabold text-[#A8452D] uppercase tracking-wider flex items-center gap-1">
                 <MapPin className="w-3.5 h-3.5" />
                 {tr("placeLabel")}
               </label>
@@ -893,7 +1037,11 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
                     setPlaceQuery(e.target.value);
                     setSelectedPlace(null);
                   }}
-                  placeholder={L("cth: Zus Coffee, Ipoh Kopitiam...", "cth: Zus Coffee, Kopitiam Ipoh...", "e.g. Zus Coffee, Ipoh Kopitiam...")}
+                  placeholder={L(
+                    "cth: Swissomelt, Restoran Madinah, Nasi Kandar MJ...",
+                    "cth: Swissomelt, Restoran Madinah, Nasi Kandar MJ...",
+                    "e.g. Swissomelt, Restoran Madinah, Nasi Kandar MJ..."
+                  )}
                   className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#F4F1DE] text-[13px] font-semibold text-[#3D405B] outline-none"
                 />
                 <button
@@ -1109,14 +1257,23 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
             </div>
 
             {/* Sticky CTA */}
-            <div className="sticky bottom-0 -mx-5 px-5 pt-3 pb-5 bg-gradient-to-t from-[#F4F1DE] via-[#F4F1DE] to-[#F4F1DE]/80">
+            <div className="sticky bottom-0 -mx-5 px-5 pt-3 pb-5 bg-gradient-to-t from-[#F4F1DE] via-[#F4F1DE] to-[#F4F1DE]/80 space-y-2">
+              {keptCount > 0 && (
+                <div className="flex items-center justify-between px-3 py-1.5 rounded-full bg-[#E8F3ED] text-[#3F735B] text-[11.5px] font-extrabold tabular-nums">
+                  <span className="inline-flex items-center gap-1">
+                    <Flame className="w-3.5 h-3.5" />
+                    {L("Jumlah sesi", "Jumlah sesi", "Session total")}
+                  </span>
+                  <span>{formatKcal(totalDraftCalories)}</span>
+                </div>
+              )}
               <button
                 type="button"
                 id="btn-save-moment"
                 data-haptic="success"
                 disabled={saving || keptCount === 0}
                 onClick={handleSaveMoment}
-                className="w-full py-3.5 rounded-full bg-[#E07A5F] text-white text-[14.5px] font-extrabold shadow-lg disabled:opacity-50 cursor-pointer"
+                className="w-full py-3.5 rounded-full bg-[#B85037] text-white text-[14.5px] font-extrabold shadow-lg disabled:opacity-50 cursor-pointer"
               >
                 {saving
                   ? L("Tengah simpan...", "Sedang menyimpan...", "Saving...")

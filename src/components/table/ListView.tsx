@@ -11,6 +11,7 @@ import {
   formatTime12h,
   groupMomentsByMonth,
 } from "@/lib/utils";
+import { formatKcal, sumMomentCalories } from "@/lib/calories";
 import { PlaceBadge } from "@/components/ui/PlaceBadge";
 import { StickerImg } from "@/components/ui/StickerImg";
 
@@ -60,7 +61,7 @@ export function ListView() {
             <h2 className="text-[18px] font-extrabold text-[#3D405B]">
               {formatMonthYear(g.yearMonth, lang)}
             </h2>
-            <span className="text-[11px] font-medium text-[#6D708A]">
+            <span className="text-[11px] font-medium text-[#575A76]">
               {g.saveCount} {g.saveCount === 1 ? tr("save") : tr("saves")} ·{" "}
               {g.moments.length} {g.moments.length === 1 ? tr("moment") : tr("moments")}
             </span>
@@ -69,6 +70,7 @@ export function ListView() {
           <div className="pd-card divide-y divide-[#ECE6CE] overflow-hidden">
             {g.moments.map((m) => {
               const marker = formatDayMarker(m.date, lang);
+              const kcal = sumMomentCalories(m);
               return (
                 <div
                   key={m.id}
@@ -91,10 +93,17 @@ export function ListView() {
                     >
                       <PlaceBadge initials={m.placeInitials} color={m.placeColor} size={22} />
                       <div className="min-w-0 flex-1">
-                        <p className="text-[13px] font-extrabold text-[#3D405B] truncate">
-                          {formatShortDate(m.date, lang)} · {m.placeName}
-                        </p>
-                        <p className="text-[10.5px] text-[#6D708A] truncate">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <p className="text-[13px] font-extrabold text-[#3D405B] truncate">
+                            {formatShortDate(m.date, lang)} · {m.placeName}
+                          </p>
+                          {kcal > 0 && (
+                            <span className="px-2 py-0.5 rounded-full bg-[#E8F3ED] text-[#3F735B] text-[9.5px] font-extrabold tabular-nums shrink-0">
+                              {formatKcal(kcal)}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[10.5px] text-[#575A76] truncate">
                           {formatTime12h(m.time)}
                           {m.notes ? ` · ${m.notes}` : ""}
                         </p>

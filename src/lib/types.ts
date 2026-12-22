@@ -12,6 +12,7 @@ export interface SaveItem {
   category: SaveCategory;
   tags: string[];
   collectionIds: string[];
+  calories?: number;
   createdAt: string;
 }
 

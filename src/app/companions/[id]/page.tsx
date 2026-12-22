@@ -19,6 +19,7 @@ import {
   formatMonthsAgo,
   formatShortDate,
   formatTime12h,
+  todayLocalDate,
 } from "@/lib/utils";
 import { fileToDataUrl } from "@/lib/stickerEngine";
 import { AvatarCircle } from "@/components/ui/AvatarCircle";
@@ -256,7 +257,7 @@ export default function CompanionDetailPage() {
               </h2>
               <p className="text-[11.5px] text-[#6D708A]">
                 {formatFullDate(firstMoment.date, lang)} ·{" "}
-                {formatMonthsAgo(firstMoment.date, "2026-12-20", lang)}
+                {formatMonthsAgo(firstMoment.date, todayLocalDate(), lang)}
               </p>
             </div>
             <PlaceBadge

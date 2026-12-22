@@ -65,13 +65,11 @@ export function MapViewInner({ embedded = false, heightClass }: MapViewInnerProp
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
-    const center: [number, number] = filteredPlaces[0]
-      ? [3.128, 101.665]
-      : [3.139, 101.6869];
+    const center: [number, number] = [4.199, 100.664];
 
     const map = L.map(containerRef.current, {
       center,
-      zoom: embedded ? 11 : 12,
+      zoom: embedded ? 13 : 14,
       zoomControl: false,
       attributionControl: true,
     });
@@ -113,9 +111,9 @@ export function MapViewInner({ embedded = false, heightClass }: MapViewInnerProp
 
       const html =
         st.visits >= 2
-          ? `<div style="position:relative;width:44px;height:44px;border-radius:9999px;background:#E07A5F;color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 8px 18px rgba(61,64,91,0.42);">${st.visits}</div>`
+          ? `<div style="position:relative;width:44px;height:44px;border-radius:9999px;background:#B85037;color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 8px 18px rgba(61,64,91,0.42);">${st.visits}</div>`
           : st.coverImg
-            ? `<div style="width:44px;height:44px;border-radius:9999px;background:#F4F1DE;border:3px solid #fff;box-shadow:0 8px 18px rgba(61,64,91,0.28);display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="${st.coverImg}" style="width:38px;height:38px;object-fit:contain;" /></div>`
+            ? `<div style="width:44px;height:44px;border-radius:12px;background:#F4F1DE;border:2.5px solid #fff;box-shadow:0 8px 18px rgba(61,64,91,0.28);display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="${st.coverImg}" style="width:100%;height:100%;object-fit:cover;" /></div>`
             : `<div style="width:36px;height:36px;border-radius:10px;background:${p.color};color:#fff;font-weight:800;font-size:11px;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 6px 14px rgba(61,64,91,0.22);">${p.initials}</div>`;
 
       const icon = L.divIcon({
@@ -136,7 +134,7 @@ export function MapViewInner({ embedded = false, heightClass }: MapViewInnerProp
     }
 
     if (bounds.length > 1) {
-      map.fitBounds(L.latLngBounds(bounds), { padding: [36, 36], maxZoom: 13 });
+      map.fitBounds(L.latLngBounds(bounds), { padding: [36, 36], maxZoom: 15 });
     }
   }, [filteredPlaces, placeStats, embedded]);
 

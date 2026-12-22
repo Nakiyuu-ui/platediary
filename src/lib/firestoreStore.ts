@@ -19,6 +19,7 @@ import type {
   Companion,
   Moment,
   PlaceStamp,
+  SaveItem,
 } from "./types";
 import {
   DEFAULT_SETTINGS,
@@ -49,6 +50,23 @@ function stripUndefined<T extends Record<string, unknown>>(obj: T): Record<strin
     }
   }
   return out;
+}
+
+function sanitizeSaveItem(s: SaveItem, imageUrlOverride?: string): Record<string, unknown> {
+  const base: Record<string, unknown> = {
+    id: s.id,
+    momentId: s.momentId,
+    imageUrl: imageUrlOverride ?? s.imageUrl,
+    label: s.label,
+    category: s.category,
+    tags: s.tags.slice(0, 20),
+    collectionIds: s.collectionIds.slice(0, 20),
+    createdAt: s.createdAt,
+  };
+  if (typeof s.calories === "number" && Number.isFinite(s.calories) && s.calories >= 0) {
+    base.calories = Math.min(10000, Math.round(s.calories));
+  }
+  return base;
 }
 
 function docIdForOwner(uid: string, rawId: string): string {
@@ -122,7 +140,7 @@ export async function seedUserDemoDataIfNeeded(uid: string): Promise<void> {
           ref,
           stripUndefined({
             ...m,
-            saves: m.saves.slice(0, 6),
+            saves: m.saves.slice(0, 6).map((s) => sanitizeSaveItem(s)),
             ownerId: uid,
             isFavorite: Boolean(m.isFavorite),
             unstamped: Boolean(m.unstamped),
@@ -270,12 +288,9 @@ export async function fsSaveMoment(uid: string, moment: Moment): Promise<void> {
   const path = `${COLS.moments}/${docId}`;
   try {
     const compactSaves = await Promise.all(
-      moment.saves.slice(0, 6).map(async (s) => ({
-        ...s,
-        tags: s.tags.slice(0, 20),
-        collectionIds: s.collectionIds.slice(0, 20),
-        imageUrl: await compressDataUrlForFirestore(s.imageUrl, 340),
-      }))
+      moment.saves.slice(0, 6).map(async (s) =>
+        sanitizeSaveItem(s, await compressDataUrlForFirestore(s.imageUrl, 340))
+      )
     );
     await setDoc(
       doc(db, COLS.moments, docId),
@@ -492,7 +507,7 @@ export async function fsRestoreDemoData(
         doc(db, COLS.moments, docIdForOwner(uid, m.id)),
         stripUndefined({
           ...m,
-          saves: m.saves.slice(0, 6),
+          saves: m.saves.slice(0, 6).map((s) => sanitizeSaveItem(s)),
           ownerId: uid,
           isFavorite: Boolean(m.isFavorite),
           unstamped: Boolean(m.unstamped),

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Settings, Sparkles } from "lucide-react";
 import { useDiary } from "@/context/DiaryContext";
+import { formatKcal, sumMomentCalories } from "@/lib/calories";
 import { cn, formatMonthShort, formatMonthYear } from "@/lib/utils";
 import { StickerImg } from "@/components/ui/StickerImg";
 import { ServedStoryModal } from "@/components/you/ServedStoryModal";
@@ -36,6 +37,12 @@ export default function YouPage() {
   const drinkCount = saves.filter((s) => s.category === "drink").length;
   const otherCount = saves.filter((s) => s.category === "other").length;
   const placeCount = new Set(filteredMoments.map((m) => m.placeId)).size;
+  const totalCalories = useMemo(
+    () => filteredMoments.reduce((n, m) => n + sumMomentCalories(m), 0),
+    [filteredMoments]
+  );
+  const avgMealCalories =
+    filteredMoments.length > 0 ? Math.round(totalCalories / filteredMoments.length) : 0;
 
   const firstMoment = moments[moments.length - 1];
   const totalSafe = Math.max(1, saves.length);
@@ -57,6 +64,21 @@ export default function YouPage() {
     setQuestion(raw);
 
     const allPairs = moments.flatMap((m) => m.saves.map((s) => ({ m, s })));
+
+    if (q.includes("kalori") || q.includes("calorie") || q.includes("diet") || q.includes("kcal")) {
+      const lowCal = [...allPairs]
+        .filter((x) => typeof x.s.calories === "number")
+        .sort((a, b) => (a.s.calories ?? 0) - (b.s.calories ?? 0))
+        .slice(0, 4);
+      setAnswer({
+        text:
+          lang === "en"
+            ? `Avg meal is ${formatKcal(avgMealCalories)}. Lightest picks: ${lowCal.slice(0, 2).map((x) => `${x.s.label} (${x.s.calories} kcal)`).join(", ")}.`
+            : `Purata satu meja ialah ${formatKcal(avgMealCalories)} — pilihan ringan diet kome: ${lowCal.slice(0, 2).map((x) => `${x.s.label} (${x.s.calories} kcal)`).join(", ")}.`,
+        saveIds: lowCal.map((x) => ({ mId: x.m.id, sId: x.s.id, img: x.s.imageUrl, label: x.s.label })),
+      });
+      return;
+    }
 
     const matchedComp = companions.find((c) => q.includes(c.name.toLowerCase()));
     if (matchedComp) {
@@ -97,17 +119,17 @@ export default function YouPage() {
       }
     }
 
-    if (q.includes("drink") || q.includes("matcha") || q.includes("coffee") || q.includes("minum") || q.includes("ngopi")) {
+    if (q.includes("drink") || q.includes("teh") || q.includes("minum") || q.includes("sejuk")) {
       const drinks = allPairs.filter(
         (x) =>
           x.s.category === "drink" ||
-          x.s.label.toLowerCase().includes("matcha") ||
-          x.s.label.toLowerCase().includes("latte")
+          x.s.label.toLowerCase().includes("teh") ||
+          x.s.label.toLowerCase().includes("cendol")
       );
       setAnswer({
         text:
           lang === "prk"
-            ? `Mike dah simpan ${drinks.length} air sedap — spanish latte ngan matcha oat memang fav kome!`
+            ? `Mike dah simpan ${drinks.length} air sedap — pilihan diet rendah gula memang bijak yob!`
             : `You saved ${drinks.length} drinks so far.`,
         saveIds: drinks
           .slice(0, 4)
@@ -122,8 +144,8 @@ export default function YouPage() {
       setAnswer({
         text:
           lang === "prk"
-            ? `Bulan Disember ni kome balun ${dec.length} gambo kat ${placesCount} port — antaranya ${dec.slice(0, 3).map((x) => x.s.label).join(", ")}.`
-            : `In December you saved ${dec.length} bites across ${placesCount} spots.`,
+            ? `Bulan Disember ni kome balun ${dec.length} gambo kat ${placesCount} port Seri Manjung — antaranya ${dec.slice(0, 3).map((x) => x.s.label).join(", ")}.`
+            : `In December you saved ${dec.length} bites across ${placesCount} Seri Manjung spots.`,
         saveIds: dec
           .slice(0, 4)
           .map((x) => ({ mId: x.m.id, sId: x.s.id, img: x.s.imageUrl, label: x.s.label })),
@@ -152,7 +174,7 @@ export default function YouPage() {
       setAnswer({
         text:
           lang === "prk"
-            ? `Takde jumpa "${raw}" lagi yob — terai tanya pasal Aisyah, matcha, atau port paling kerap kome pergi.`
+            ? `Takde jumpa "${raw}" lagi yob — terai tanya pasal Aina Najwa, Swissomelt, Nasi Kandar MJ, atau kalori.`
             : `No match for "${raw}" yet.`,
         saveIds: allPairs
           .slice(0, 3)
@@ -164,20 +186,20 @@ export default function YouPage() {
   const quickPrompts =
     lang === "prk"
       ? [
-          "Apa kome makan bulan ni?",
+          "Semak kalori diet kome",
           "Port mana paling kerap terjah?",
-          "Lepak ngan Aisyah",
+          "Lepak ngan Aina Najwa",
         ]
       : lang === "ms"
         ? [
-            "Apa saya makan bulan ini?",
+            "Semak kalori diet saya",
             "Tempat paling kerap pergi?",
-            "Momen bersama Aisyah",
+            "Momen bersama Aina Najwa",
           ]
         : [
-            "What did I eat this month?",
+            "Check my diet calories",
             "Which spot did I visit most?",
-            "Show my memories with Aisyah",
+            "Show my memories with Aina Najwa",
           ];
 
   return (
@@ -187,7 +209,7 @@ export default function YouPage() {
           <h1 className="text-[30px] font-extrabold tracking-[-0.03em] text-[#3D405B] leading-tight">
             {tr("youTitle")}
           </h1>
-          <p className="text-[13px] text-[#6D708A] mt-0.5">{tr("youSubtitle")}</p>
+          <p className="text-[13px] text-[#575A76] mt-0.5">{tr("youSubtitle")}</p>
         </div>
         <button
           type="button"
@@ -213,7 +235,7 @@ export default function YouPage() {
             onClick={() => setPeriod(p)}
             className={cn(
               "px-3.5 py-1.5 rounded-full text-[11.5px] font-bold transition-all cursor-pointer",
-              period === p ? "bg-[#FFFDF7] text-[#E07A5F] shadow-sm" : "text-[#6D708A]"
+              period === p ? "bg-[#FFFDF7] text-[#A8452D] shadow-sm" : "text-[#575A76]"
             )}
           >
             {label}
@@ -224,20 +246,27 @@ export default function YouPage() {
       {/* Summary Hero Card */}
       <section className="pd-card p-5 relative overflow-hidden">
         <div className="relative z-10 max-w-[68%]">
-          <p className="text-[10px] font-extrabold tracking-[0.12em] text-[#E07A5F] uppercase">
+          <p className="text-[10px] font-extrabold tracking-[0.12em] text-[#A8452D] uppercase">
             {firstMoment ? tr("since", { date: formatMonthShort(firstMoment.date, lang) }) : "MAKANPADIA."}
           </p>
           <div className="mt-1">
             <span className="text-[36px] font-extrabold tracking-[-0.03em] text-[#3D405B] leading-none">
               {saves.length}
             </span>
-            <span className="ml-1.5 text-[12px] font-extrabold tracking-[0.08em] text-[#6D708A] uppercase">
+            <span className="ml-1.5 text-[12px] font-extrabold tracking-[0.08em] text-[#575A76] uppercase">
               {tr("saves")}
             </span>
           </div>
-          <p className="text-[12px] font-bold text-[#6D708A] mt-1">
+          <p className="text-[12px] font-bold text-[#575A76] mt-1">
             {filteredMoments.length} {tr("moments")} · {placeCount} {tr("places").toLowerCase()}
           </p>
+          {avgMealCalories > 0 && (
+            <p className="text-[11px] font-extrabold text-[#3F735B] mt-1 tabular-nums">
+              {lang === "en"
+                ? `Avg ${formatKcal(avgMealCalories)} / meal`
+                : `Purata ${formatKcal(avgMealCalories)} / meja`}
+            </p>
+          )}
         </div>
 
         {saves.length > 0 && (

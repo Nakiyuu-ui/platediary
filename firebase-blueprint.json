@@ -12,6 +12,7 @@
         "category": { "type": "string", "pattern": "^(food|drink|other)$" },
         "tags": { "type": "array" },
         "collectionIds": { "type": "array" },
+        "calories": { "type": "number", "description": "Optional calories in kcal (0-10000)" },
         "createdAt": { "type": "string", "maxLength": 64 }
       },
       "required": ["id", "momentId", "imageUrl", "label", "category", "tags", "collectionIds", "createdAt"]

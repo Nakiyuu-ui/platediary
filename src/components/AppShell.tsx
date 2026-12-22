@@ -114,7 +114,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 18 }}
-              className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full bg-[#3D405B] text-[#F4F1DE] text-[12px] font-bold shadow-lg whitespace-nowrap"
+              className="fixed bottom-28 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full bg-[#3D405B] text-[#F4F1DE] text-[12px] font-bold shadow-lg whitespace-nowrap"
             >
               {toastMessage}
             </motion.div>

@@ -165,7 +165,7 @@ export default function StampsPage() {
         <div className="flex items-center justify-between px-1">
           <span className="text-[11.5px] font-semibold text-[#6D708A] flex items-center gap-1">
             <MapPin className="w-3.5 h-3.5 text-[#E07A5F]" />
-            Klang Valley · {places.length} spots
+            Seri Manjung, Perak · {places.length} {lang === "en" ? "spots" : "port"}
           </span>
           <Link
             href="/?tab=map"

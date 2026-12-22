@@ -3,6 +3,16 @@
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
+export function isSquarePhoto(src: string): boolean {
+  if (!src) return false;
+  return (
+    src.startsWith("/dishes/") ||
+    /\.(jpe?g)(\?|$)/i.test(src) ||
+    src.startsWith("data:image/jpeg") ||
+    src.startsWith("data:image/jpg")
+  );
+}
+
 interface StickerImgProps {
   src: string;
   alt: string;
@@ -22,11 +32,19 @@ export function StickerImg({
   animatePop = false,
   onClick,
 }: StickerImgProps) {
+  const square = isSquarePhoto(src);
   const style = {
     width: size,
     height: size,
     transform: rotate ? `rotate(${rotate}deg)` : undefined,
   };
+
+  const imgClass = square
+    ? cn(
+        "w-full h-full object-cover border-2 border-white shadow-[0_6px_16px_-6px_rgba(61,64,91,0.34),0_2px_4px_rgba(61,64,91,0.12)] sticker-cutout pointer-events-none bg-[#F7EFD9]",
+        size <= 48 ? "rounded-xl" : "rounded-2xl"
+      )
+    : "w-full h-full object-contain sticker-cutout pointer-events-none";
 
   if (animatePop) {
     return (
@@ -48,7 +66,7 @@ export function StickerImg({
         <img
           src={src}
           alt={alt}
-          className="w-full h-full object-contain sticker-cutout pointer-events-none"
+          className={imgClass}
           draggable={false}
         />
       </motion.button>
@@ -71,7 +89,7 @@ export function StickerImg({
         <img
           src={src}
           alt=""
-          className="w-full h-full object-contain sticker-cutout pointer-events-none"
+          className={imgClass}
           draggable={false}
         />
       </button>
@@ -90,7 +108,7 @@ export function StickerImg({
       <img
         src={src}
         alt={alt}
-        className="w-full h-full object-contain sticker-cutout pointer-events-none"
+        className={imgClass}
         draggable={false}
       />
     </div>

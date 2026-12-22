@@ -85,7 +85,7 @@ export function formatTime12h(time24: string): string {
   return `${hour12}:${String(mm || 0).padStart(2, "0")} ${period}`;
 }
 
-export function formatRelativeLabel(dateStr: string, refDateStr = "2026-12-20", lang: Language = "prk"): string {
+export function formatRelativeLabel(dateStr: string, refDateStr = todayLocalDate(), lang: Language = "prk"): string {
   const d = parseDateLocal(dateStr);
   const r = parseDateLocal(refDateStr);
   const diffDays = Math.round((r.getTime() - d.getTime()) / (1000 * 60 * 60 * 24));
@@ -95,7 +95,7 @@ export function formatRelativeLabel(dateStr: string, refDateStr = "2026-12-20", 
   return formatShortDate(dateStr, lang);
 }
 
-export function formatMonthsAgo(dateStr: string, refDateStr = "2026-12-20", lang: Language = "prk"): string {
+export function formatMonthsAgo(dateStr: string, refDateStr = todayLocalDate(), lang: Language = "prk"): string {
   const d = parseDateLocal(dateStr);
   const r = parseDateLocal(refDateStr);
   const months = Math.max(

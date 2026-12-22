@@ -5,12 +5,12 @@ export interface NormalizedRect {
   h: number;
 }
 
-export type CutoutMode = "ai" | "fast";
+export type CutoutMode = "square" | "ai" | "fast";
 
 export interface RawCutoutResult {
   rawCutoutUrl: string;
   sourceCropUrl: string;
-  engine: "removebg" | "isnet_fp16" | "isnet_quint8" | "fast_subject" | "color_fallback";
+  engine: "square" | "removebg" | "isnet_fp16" | "isnet_quint8" | "fast_subject" | "color_fallback";
 }
 
 export interface RefinedStickerResult {
@@ -935,7 +935,37 @@ export async function refineFoodCutout(
 }
 
 /**
- * Re-encode oversized sticker data URLs into compact transparent WebP/PNG
+ * Center-crop any food photo blob to a crisp 1:1 square JPEG data URL (<20ms, zero BG removal).
+ */
+export async function createSquarePhotoDataUrl(
+  blob: Blob,
+  size = 420
+): Promise<string> {
+  const objUrl = URL.createObjectURL(blob);
+  try {
+    const img = await loadImage(objUrl);
+    const natW = img.naturalWidth || size;
+    const natH = img.naturalHeight || size;
+    const side = Math.max(1, Math.min(natW, natH));
+    const sx = Math.round((natW - side) / 2);
+    const sy = Math.round((natH - side) / 2);
+
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return await fileToDataUrl(blob);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+    return canvas.toDataURL("image/jpeg", 0.84);
+  } finally {
+    URL.revokeObjectURL(objUrl);
+  }
+}
+
+/**
+ * Re-encode oversized sticker or square photo data URLs into compact WebP/JPEG/PNG
  * so every Firestore Moment document stays comfortably under the 1 MiB limit.
  */
 export async function compressDataUrlForFirestore(
@@ -946,6 +976,7 @@ export async function compressDataUrlForFirestore(
   // Already compact (< 95 KB)
   if (url.length <= 95_000) return url;
   try {
+    const isJpeg = url.startsWith("data:image/jpeg") || url.startsWith("data:image/jpg");
     const img = await loadImage(url);
     const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
     const dw = Math.max(1, Math.round((img.naturalWidth || maxDim) * scale));
@@ -956,6 +987,9 @@ export async function compressDataUrlForFirestore(
     const ctx = canvas.getContext("2d");
     if (!ctx) return url;
     ctx.drawImage(img, 0, 0, dw, dh);
+    if (isJpeg) {
+      return canvas.toDataURL("image/jpeg", 0.8);
+    }
     const webp = canvas.toDataURL("image/webp", 0.82);
     if (webp.startsWith("data:image/webp") && webp.length < url.length) {
       return webp;

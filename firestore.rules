@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // Assumed Data Model:
-//   - moments/{momentDocId}: ID must start with "{ownerId}_". Fields: id (immutable), ownerId (immutable), date (YYYY-MM-DD), time (HH:mm), placeId, placeName, placeAddress, placeLat, placeLng, placeInitials, placeColor, companionIds (list<=25), saves (list<=6, every element validated by isValidSaveItem), createdAt (ISO, immutable), optional unstamped, mood, notes, rating (1-5), isFavorite
+//   - moments/{momentDocId}: ID must start with "{ownerId}_". Fields: id (immutable), ownerId (immutable), date (YYYY-MM-DD), time (HH:mm), placeId, placeName, placeAddress, placeLat, placeLng, placeInitials, placeColor, companionIds (list<=25), saves (list<=6, every element validated by isValidSaveItem with optional calories 0-10000), createdAt (ISO, immutable), optional unstamped, mood, notes, rating (1-5), isFavorite
 //   - companions/{companionDocId}: ID must start with "{ownerId}_". Fields: id (immutable), ownerId (immutable), name, initials, color, quote, sinceDate (YYYY-MM-DD), createdAt (ISO, immutable), optional avatarUrl (safe https/data:image/relative URL), usualTitle, usualImageUrl (safe URL), usualSpotId
 //   - places/{placeDocId}: ID must start with "{ownerId}_". Fields: id (immutable), ownerId (immutable), name, address, lat, lng, initials, color, countryCode, category, isStamped, stampStyle ('postage'|'rubber'|'monogram'), firstVisited (YYYY-MM-DD), createdAt (ISO, immutable)
 //   - collections/{collectionDocId}: ID must start with "{ownerId}_". Fields: id (immutable), ownerId (immutable), name, description, color, icon, saveIds (list<=150), createdAt (ISO, immutable)
@@ -67,7 +67,7 @@ service cloud.firestore {
     function isValidSaveItem(item) {
       return item is map
         && item.keys().hasAll(['id', 'momentId', 'imageUrl', 'label', 'category', 'tags', 'collectionIds', 'createdAt'])
-        && item.keys().hasOnly(['id', 'momentId', 'imageUrl', 'label', 'category', 'tags', 'collectionIds', 'createdAt'])
+        && item.keys().hasOnly(['id', 'momentId', 'imageUrl', 'label', 'category', 'tags', 'collectionIds', 'calories', 'createdAt'])
         && item.id is string && item.id.size() >= 1 && item.id.size() <= 120
         && item.momentId is string && item.momentId.size() >= 1 && item.momentId.size() <= 120
         && isValidImageSrc(item.imageUrl)
@@ -75,6 +75,7 @@ service cloud.firestore {
         && item.category is string && item.category in ['food', 'drink', 'other']
         && item.tags is list && item.tags.size() <= 20
         && item.collectionIds is list && item.collectionIds.size() <= 20
+        && (!('calories' in item) || (item.calories is number && item.calories >= 0 && item.calories <= 10000))
         && isValidIsoStr(item.createdAt);
     }
 
