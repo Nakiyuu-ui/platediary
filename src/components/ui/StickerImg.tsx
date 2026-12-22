@@ -39,7 +39,7 @@ export function StickerImg({
         transition={{ type: "spring", stiffness: 360, damping: 22 }}
         style={{ width: size, height: size }}
         className={cn(
-          "relative flex items-center justify-center shrink-0 focus:outline-none",
+          "relative flex items-center justify-center shrink-0 rounded-2xl",
           onClick && "cursor-pointer",
           className
         )}
@@ -55,13 +55,34 @@ export function StickerImg({
     );
   }
 
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={alt}
+        style={style}
+        className={cn(
+          "relative flex items-center justify-center shrink-0 rounded-2xl cursor-pointer",
+          className
+        )}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={src}
+          alt=""
+          className="w-full h-full object-contain sticker-cutout pointer-events-none"
+          draggable={false}
+        />
+      </button>
+    );
+  }
+
   return (
     <div
-      onClick={onClick}
       style={style}
       className={cn(
         "relative flex items-center justify-center shrink-0",
-        onClick && "cursor-pointer",
         className
       )}
     >

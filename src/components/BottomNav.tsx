@@ -54,7 +54,7 @@ export function BottomNav() {
                 data-haptic="light"
                 className={cn(
                   "relative flex-1 flex flex-col items-center justify-center py-2 px-1.5 rounded-full transition-colors",
-                  item.active ? "text-[#E07A5F]" : "text-[#6D708A] hover:text-[#3D405B]"
+                  item.active ? "text-[#A8452D]" : "text-[#575A76] hover:text-[#3D405B]"
                 )}
               >
                 {item.active && (
@@ -81,7 +81,7 @@ export function BottomNav() {
           whileTap={{ scale: 0.92 }}
           onClick={() => openCapture()}
           aria-label="Capture food moment"
-          className="w-[58px] h-[58px] rounded-full bg-[#E07A5F] text-white flex items-center justify-center shrink-0 shadow-[0_12px_26px_-6px_rgba(61,64,91,0.62),0_4px_10px_rgba(61,64,91,0.12)] border-[2.5px] border-white/90 cursor-pointer"
+          className="w-[58px] h-[58px] rounded-full bg-[#B85037] text-white flex items-center justify-center shrink-0 shadow-[0_12px_26px_-6px_rgba(61,64,91,0.58),0_4px_10px_rgba(61,64,91,0.12)] border-[2.5px] border-white/90 cursor-pointer"
         >
           <Camera className="w-6 h-6" strokeWidth={2.2} />
         </motion.button>

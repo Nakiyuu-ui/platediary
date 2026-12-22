@@ -213,7 +213,7 @@ export function TouchupCanvasModal({
               onClick={() => setTool("restore")}
               className={cn(
                 "px-3 py-1.5 rounded-full text-[11.5px] font-bold flex items-center gap-1 cursor-pointer",
-                tool === "restore" ? "bg-[#81B29A] text-white" : "text-[#3D405B]"
+                tool === "restore" ? "bg-[#3F735B] text-white" : "text-[#3D405B]"
               )}
             >
               <Paintbrush className="w-3.5 h-3.5" />

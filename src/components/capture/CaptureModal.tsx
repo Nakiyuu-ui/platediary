@@ -517,7 +517,7 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
         onClick={() => setCutoutMode("fast")}
         className={cn(
           "px-3 py-1.5 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer transition-colors",
-          cutoutMode === "fast" ? "bg-[#81B29A] text-white shadow-sm" : "text-[#3D405B]"
+          cutoutMode === "fast" ? "bg-[#3F735B] text-white shadow-sm" : "text-[#3D405B]"
         )}
       >
         <Zap className="w-3 h-3" />
@@ -1085,7 +1085,7 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
                           onClick={() => setMood(mp)}
                           className={cn(
                             "px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer",
-                            mood === mp ? "bg-[#81B29A] text-white" : "bg-[#F7EFD9] text-[#575A76]"
+                            mood === mp ? "bg-[#3F735B] text-white" : "bg-[#F7EFD9] text-[#575A76]"
                           )}
                         >
                           {mp}

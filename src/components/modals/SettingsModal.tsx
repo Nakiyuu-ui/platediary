@@ -130,7 +130,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                 const signed = await signInWithGoogle();
                 if (signed) showToast(`Hai ${signed.displayName ?? "yob"}!`);
               }}
-              className="w-full py-2.5 rounded-full bg-[#E07A5F] text-white text-[13px] font-extrabold inline-flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+              className="w-full py-2.5 rounded-full bg-[#B85037] text-white text-[13px] font-extrabold inline-flex items-center justify-center gap-2 shadow-sm cursor-pointer"
             >
               <LogIn className="w-4 h-4" />
               Sign in with Google
@@ -276,7 +276,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                     await updateSettings({ removeBgApiKey: apiDraft.trim() });
                     showToast(apiDraft.trim() ? "Key dipakai untuk sesi ni!" : "Guna AI percuma balik.");
                   }}
-                  className="px-3 rounded-xl bg-[#81B29A] text-white text-[11px] font-bold cursor-pointer"
+                  className="px-3 rounded-xl bg-[#3F735B] text-white text-[11px] font-bold cursor-pointer"
                 >
                   {tr("saveBtn")}
                 </button>
@@ -332,7 +332,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           </button>
         </div>
 
-        <p className="text-[10.5px] text-[#7F8199] text-center">
+        <p className="text-[10.5px] text-[#575A76] text-center">
           MakanPaDia. · Diari makan kome
         </p>
       </motion.div>

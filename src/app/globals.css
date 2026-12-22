@@ -13,13 +13,16 @@
   --pd-surface: #fffdf7;
   --pd-tray: #f7efd9;
   --pd-primary: #e07a5f;
+  --pd-primary-ink: #a8452d;
+  --pd-primary-action: #b85037;
   --pd-primary-soft: #fdece6;
   --pd-ink: #3d405b;
-  --pd-muted: #6d708a;
+  --pd-muted: #575a76;
   --pd-line: #e6dfc5;
   --pd-postmark-bg: #faf4e4;
   --pd-burgundy: #c85e43;
   --pd-green: #81b29a;
+  --pd-green-action: #3f735b;
 }
 
 @theme inline {
@@ -162,4 +165,24 @@ body {
 }
 .pd-osm-tiles {
   filter: sepia(0.18) saturate(0.75) contrast(0.95) brightness(1.03);
+}
+
+/* Keyboard-only focus visibility preserving clean touch/pointer interactions */
+:is(button, a, input, textarea, select, [role="button"], [tabindex]):focus-visible {
+  outline: 2.5px solid var(--pd-primary-action);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .sticker-cutout:hover {
+    transform: none;
+  }
 }

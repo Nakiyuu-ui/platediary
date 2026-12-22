@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { ExternalLink, X } from "lucide-react";
 import { useDiary } from "@/context/DiaryContext";
 import { BottomNav } from "./BottomNav";
@@ -36,6 +36,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   } = useDiary();
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="min-h-dvh w-full flex justify-center">
       <TactileProvider />
       <div className="w-full max-w-[430px] min-h-dvh bg-[#F4F1DE] relative pb-28 sm:shadow-[0_0_60px_-15px_rgba(61,64,91,0.22)]">
@@ -121,5 +122,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         </AnimatePresence>
       </div>
     </div>
+    </MotionConfig>
   );
 }
