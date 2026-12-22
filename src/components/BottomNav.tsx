@@ -51,6 +51,7 @@ export function BottomNav() {
               <Link
                 key={item.href}
                 href={item.href}
+                data-haptic="light"
                 className={cn(
                   "relative flex-1 flex flex-col items-center justify-center py-2 px-1.5 rounded-full transition-colors",
                   item.active ? "text-[#E07A5F]" : "text-[#6D708A] hover:text-[#3D405B]"
@@ -75,6 +76,7 @@ export function BottomNav() {
         <motion.button
           type="button"
           id="fab-capture-button"
+          data-haptic="medium"
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.92 }}
           onClick={() => openCapture()}

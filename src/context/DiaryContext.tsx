@@ -232,14 +232,33 @@ export function DiaryProvider({ children }: { children: ReactNode }) {
 
   const addMoment = useCallback(
     async (moment: Moment, newPlace?: PlaceStamp) => {
-      const u = await ensureSignedIn();
+      // Signed out: finish Google sign-in first, then save optimistically
+      const u = auth.currentUser ?? (await ensureSignedIn());
       if (!u) return;
+
+      // Optimistic local update (<50ms): moment appears instantly, Firestore snapshot reconciles later
+      setMoments((prev) =>
+        [moment, ...prev.filter((m) => m.id !== moment.id)].sort((a, b) =>
+          `${b.date}T${b.time}`.localeCompare(`${a.date}T${a.time}`)
+        )
+      );
       if (newPlace) {
-        await fsSavePlace(u.uid, newPlace);
+        setPlaces((prev) => (prev.some((p) => p.id === newPlace.id) ? prev : [...prev, newPlace]));
       }
-      await fsSaveMoment(u.uid, moment);
+
+      // Background write — never blocks the caller
+      void (async () => {
+        try {
+          if (newPlace) await fsSavePlace(u.uid, newPlace);
+          await fsSaveMoment(u.uid, moment);
+        } catch {
+          setMoments((prev) => prev.filter((m) => m.id !== moment.id));
+          if (newPlace) setPlaces((prev) => prev.filter((p) => p.id !== newPlace.id));
+          showToast("Gagal simpan ke awan — cuba lagi yob.");
+        }
+      })();
     },
-    [ensureSignedIn]
+    [ensureSignedIn, showToast]
   );
 
   const updateMoment = useCallback(

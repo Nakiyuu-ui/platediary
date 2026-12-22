@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ExternalLink, X } from "lucide-react";
 import { useDiary } from "@/context/DiaryContext";
 import { BottomNav } from "./BottomNav";
+import { TactileProvider } from "./TactileProvider";
 import { PlateLogo } from "./ui/PlateLogo";
 import { CaptureModal } from "./capture/CaptureModal";
 import { ShareCardModal } from "./share/ShareCardModal";
@@ -36,6 +37,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh w-full flex justify-center">
+      <TactileProvider />
       <div className="w-full max-w-[430px] min-h-dvh bg-[#F4F1DE] relative pb-28 sm:shadow-[0_0_60px_-15px_rgba(61,64,91,0.22)]">
         {!isLoaded ? (
           <div className="min-h-dvh flex flex-col items-center justify-center gap-3">

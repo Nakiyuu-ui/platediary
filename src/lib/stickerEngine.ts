@@ -5,10 +5,12 @@ export interface NormalizedRect {
   h: number;
 }
 
+export type CutoutMode = "ai" | "fast";
+
 export interface RawCutoutResult {
   rawCutoutUrl: string;
   sourceCropUrl: string;
-  engine: "removebg" | "isnet_fp16" | "isnet_quint8" | "color_fallback";
+  engine: "removebg" | "isnet_fp16" | "isnet_quint8" | "fast_subject" | "color_fallback";
 }
 
 export interface RefinedStickerResult {
@@ -42,7 +44,7 @@ export async function fileToDataUrl(file: Blob): Promise<string> {
 export async function cropImageRegion(
   imageSrc: string,
   rect: NormalizedRect,
-  maxDim = 1024
+  maxDim = 540
 ): Promise<Blob> {
   const img = await loadImage(imageSrc);
   const natW = img.naturalWidth || 800;
@@ -62,26 +64,32 @@ export async function cropImageRegion(
   canvas.height = dh;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas unsupported");
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
   ctx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh);
 
+  // JPEG encodes ~10x faster than PNG and is far smaller to hand to the ONNX model
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (b) => (b ? resolve(b) : reject(new Error("Could not crop image"))),
-      "image/png"
+      "image/jpeg",
+      0.9
     );
   });
 }
 
 /**
- * Resize any whole uploaded photo down to maxDim so AI inference stays fast & crisp.
+ * Resize any whole uploaded photo down to maxDim (once, as JPEG 0.9) so AI inference stays fast.
+ * Returns the original blob untouched when it is already small enough.
  */
-export async function resizeImageBlob(blob: Blob, maxDim = 1024): Promise<Blob> {
+export async function resizeImageBlob(blob: Blob, maxDim = 540): Promise<Blob> {
   const objUrl = URL.createObjectURL(blob);
   try {
     const img = await loadImage(objUrl);
     const w = img.naturalWidth || 800;
     const h = img.naturalHeight || 800;
-    const scale = Math.min(1, maxDim / Math.max(w, h));
+    if (Math.max(w, h) <= maxDim) return blob;
+    const scale = maxDim / Math.max(w, h);
     const dw = Math.max(1, Math.round(w * scale));
     const dh = Math.max(1, Math.round(h * scale));
     const canvas = document.createElement("canvas");
@@ -89,9 +97,11 @@ export async function resizeImageBlob(blob: Blob, maxDim = 1024): Promise<Blob> 
     canvas.height = dh;
     const ctx = canvas.getContext("2d");
     if (!ctx) return blob;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
     ctx.drawImage(img, 0, 0, dw, dh);
     return await new Promise<Blob>((resolve) => {
-      canvas.toBlob((b) => resolve(b ?? blob), "image/png");
+      canvas.toBlob((b) => resolve(b ?? blob), "image/jpeg", 0.9);
     });
   } finally {
     URL.revokeObjectURL(objUrl);
@@ -99,146 +109,345 @@ export async function resizeImageBlob(blob: Blob, maxDim = 1024): Promise<Blob> 
 }
 
 /**
- * Real perimeter-seeded background removal fallback (never returns a dumb square photo).
- * Samples border colors and BFS-flood-fills connected background pixels inward.
+ * Encode a canvas to compact transparent WebP when supported (Chrome/Android/Firefox),
+ * else fall back to PNG (Safari). 384px stickers land around 25-55 KB as WebP.
  */
-async function removeBackgroundColorFallback(blob: Blob): Promise<string> {
+function canvasToCompactDataUrl(canvas: HTMLCanvasElement, quality = 0.88): string {
+  try {
+    const url = canvas.toDataURL("image/webp", quality);
+    if (url.startsWith("data:image/webp")) return url;
+  } catch {
+    // fall through to PNG
+  }
+  return canvas.toDataURL("image/png");
+}
+
+/**
+ * Instant (~100-200ms) subject cutout with zero downloads:
+ *  1. Sample 6% border strips into compact quantized colour clusters.
+ *  2. Score each pixel by colour distance from the border palette, boosted by a centre Gaussian prior.
+ *  3. Adaptive (Otsu) threshold, then perimeter BFS flood-fill marks only border-connected background,
+ *     so interior bright/white food (rice, foam, plates) stays solid.
+ *  4. Keep the main centre-weighted blob(s), 1 smoothing pass, soft edge, upscale mask to full size.
+ * Returns a transparent-PNG/WebP data URL.
+ */
+export async function extractFastSubjectCutout(blob: Blob): Promise<string> {
   const objUrl = URL.createObjectURL(blob);
   try {
     const img = await loadImage(objUrl);
-    const scale = Math.min(1, 480 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
-    const w = Math.max(1, Math.round((img.naturalWidth || 400) * scale));
-    const h = Math.max(1, Math.round((img.naturalHeight || 400) * scale));
+    const natW = img.naturalWidth || 400;
+    const natH = img.naturalHeight || 400;
 
-    const canvas = document.createElement("canvas");
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("Canvas unsupported");
-    ctx.drawImage(img, 0, 0, w, h);
+    // Full-size output canvas (already <= 540 from prepareBlob)
+    const outScale = Math.min(1, 540 / Math.max(natW, natH));
+    const ow = Math.max(1, Math.round(natW * outScale));
+    const oh = Math.max(1, Math.round(natH * outScale));
+    const out = document.createElement("canvas");
+    out.width = ow;
+    out.height = oh;
+    const octx = out.getContext("2d");
+    if (!octx) throw new Error("Canvas unsupported");
+    octx.drawImage(img, 0, 0, ow, oh);
 
-    const imageData = ctx.getImageData(0, 0, w, h);
-    const data = imageData.data;
-    const visited = new Uint8Array(w * h);
-    const bgMask = new Uint8Array(w * h);
+    // Small working grid for analysis
+    const gScale = Math.min(1, 192 / Math.max(ow, oh));
+    const w = Math.max(8, Math.round(ow * gScale));
+    const h = Math.max(8, Math.round(oh * gScale));
+    const small = document.createElement("canvas");
+    small.width = w;
+    small.height = h;
+    const sctx = small.getContext("2d", { willReadFrequently: true });
+    if (!sctx) throw new Error("Canvas unsupported");
+    sctx.drawImage(img, 0, 0, w, h);
+    const px = sctx.getImageData(0, 0, w, h).data;
+    const n = w * h;
 
-    // Sample corner/edge reference colors
-    const sampleStep = Math.max(1, Math.floor(Math.min(w, h) / 20));
-    const refs: Array<[number, number, number]> = [];
-    const addRef = (x: number, y: number) => {
-      const i = (y * w + x) * 4;
-      refs.push([data[i], data[i + 1], data[i + 2]]);
-    };
-    for (let x = 0; x < w; x += sampleStep) {
-      addRef(x, 0);
-      addRef(x, h - 1);
-    }
-    for (let y = 0; y < h; y += sampleStep) {
-      addRef(0, y);
-      addRef(w - 1, y);
-    }
-
-    const isCloseToBg = (r: number, g: number, b: number, tol: number) => {
-      for (let k = 0; k < refs.length; k++) {
-        const dr = r - refs[k][0];
-        const dg = g - refs[k][1];
-        const db = b - refs[k][2];
-        if (dr * dr + dg * dg + db * db <= tol * tol) return true;
-      }
-      return false;
-    };
-
-    const queueX = new Int32Array(w * h);
-    const queueY = new Int32Array(w * h);
-    let head = 0;
-    let tail = 0;
-
-    const push = (x: number, y: number) => {
-      const idx = y * w + x;
-      if (visited[idx]) return;
-      const p = idx * 4;
-      if (isCloseToBg(data[p], data[p + 1], data[p + 2], 46)) {
-        visited[idx] = 1;
-        bgMask[idx] = 1;
-        queueX[tail] = x;
-        queueY[tail] = y;
-        tail++;
-      }
-    };
-
-    for (let x = 0; x < w; x++) {
-      push(x, 0);
-      push(x, h - 1);
-    }
+    // 1) Border palette: 4-bit-per-channel histogram, top clusters averaged
+    const margin = Math.max(2, Math.round(Math.min(w, h) * 0.06));
+    const hist = new Map<number, { c: number; r: number; g: number; b: number }>();
+    let borderCount = 0;
     for (let y = 0; y < h; y++) {
-      push(0, y);
-      push(w - 1, y);
+      const inYStrip = y < margin || y >= h - margin;
+      for (let x = 0; x < w; x++) {
+        if (!inYStrip && x >= margin && x < w - margin) {
+          x = w - margin - 1;
+          continue;
+        }
+        const p = (y * w + x) * 4;
+        const r = px[p];
+        const g = px[p + 1];
+        const b = px[p + 2];
+        const key = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
+        const e = hist.get(key);
+        if (e) {
+          e.c++;
+          e.r += r;
+          e.g += g;
+          e.b += b;
+        } else {
+          hist.set(key, { c: 1, r, g, b });
+        }
+        borderCount++;
+      }
+    }
+    const palette = Array.from(hist.values())
+      .sort((a, b) => b.c - a.c)
+      .filter((e) => e.c >= borderCount * 0.04)
+      .slice(0, 6)
+      .map((e) => [e.r / e.c, e.g / e.c, e.b / e.c] as const);
+    if (palette.length === 0) {
+      const top = Array.from(hist.values()).sort((a, b) => b.c - a.c)[0];
+      palette.push([top.r / top.c, top.g / top.c, top.b / top.c]);
     }
 
-    while (head < tail) {
-      const cx = queueX[head];
-      const cy = queueY[head];
-      head++;
-      const cp = (cy * w + cx) * 4;
-      const cr = data[cp];
-      const cg = data[cp + 1];
-      const cb = data[cp + 2];
+    // 2) Saliency = colour distance from border palette, centre-weighted
+    const score = new Float32Array(n);
+    const hbins = new Uint32Array(256);
+    for (let y = 0; y < h; y++) {
+      const dy = (y + 0.5) / h - 0.5;
+      for (let x = 0; x < w; x++) {
+        const dx = (x + 0.5) / w - 0.5;
+        const p = (y * w + x) * 4;
+        let best = 1e9;
+        for (let k = 0; k < palette.length; k++) {
+          const dr = px[p] - palette[k][0];
+          const dg = px[p + 1] - palette[k][1];
+          const db = px[p + 2] - palette[k][2];
+          const d = dr * dr + dg * dg + db * db;
+          if (d < best) best = d;
+        }
+        const centerPrior = Math.exp(-((dx * dx + dy * dy) / (2 * 0.32 * 0.32)));
+        const s = Math.sqrt(best) * (0.6 + 0.4 * centerPrior);
+        score[y * w + x] = s;
+        hbins[Math.min(255, Math.round(s * 0.58))]++;
+      }
+    }
 
-      const neighbors = [
-        [cx - 1, cy],
-        [cx + 1, cy],
-        [cx, cy - 1],
-        [cx, cy + 1],
-      ];
-      for (let n = 0; n < 4; n++) {
-        const nx = neighbors[n][0];
-        const ny = neighbors[n][1];
-        if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
-        const nIdx = ny * w + nx;
-        if (visited[nIdx]) continue;
-        const np = nIdx * 4;
-        const dr = data[np] - cr;
-        const dg = data[np + 1] - cg;
-        const db = data[np + 2] - cb;
-        const localDiff = dr * dr + dg * dg + db * db;
-        if (localDiff <= 28 * 28 || isCloseToBg(data[np], data[np + 1], data[np + 2], 38)) {
-          visited[nIdx] = 1;
-          bgMask[nIdx] = 1;
-          queueX[tail] = nx;
-          queueY[tail] = ny;
-          tail++;
+    // Otsu threshold over score histogram, clamped to a sane range
+    let sumAll = 0;
+    for (let i = 0; i < 256; i++) sumAll += i * hbins[i];
+    let wB = 0;
+    let sumB = 0;
+    let bestVar = -1;
+    let otsu = 40;
+    for (let i = 0; i < 256; i++) {
+      wB += hbins[i];
+      if (wB === 0) continue;
+      const wF = n - wB;
+      if (wF === 0) break;
+      sumB += i * hbins[i];
+      const mB = sumB / wB;
+      const mF = (sumAll - sumB) / wF;
+      const v = wB * wF * (mB - mF) * (mB - mF);
+      if (v > bestVar) {
+        bestVar = v;
+        otsu = i;
+      }
+    }
+    let thr = Math.max(20, Math.min(62, otsu / 0.58 * 0.6));
+
+    const qx = new Int32Array(n);
+    const floodBackground = (t: number): Uint8Array => {
+      const bg = new Uint8Array(n);
+      let head = 0;
+      let tail = 0;
+      const seed = (idx: number) => {
+        if (!bg[idx] && score[idx] < t) {
+          bg[idx] = 1;
+          qx[tail++] = idx;
+        }
+      };
+      for (let x = 0; x < w; x++) {
+        seed(x);
+        seed((h - 1) * w + x);
+      }
+      for (let y = 0; y < h; y++) {
+        seed(y * w);
+        seed(y * w + w - 1);
+      }
+      while (head < tail) {
+        const idx = qx[head++];
+        const cx = idx % w;
+        const cy = (idx - cx) / w;
+        if (cx > 0) seed(idx - 1);
+        if (cx + 1 < w) seed(idx + 1);
+        if (cy > 0) seed(idx - w);
+        if (cy + 1 < h) seed(idx + w);
+      }
+      return bg;
+    };
+
+    let bg = floodBackground(thr);
+    let fgCount = 0;
+    for (let i = 0; i < n; i++) if (!bg[i]) fgCount++;
+    // Food fills the crop & touches borders: relax threshold; give up (keep all) if still tiny
+    if (fgCount < n * 0.06) {
+      thr *= 0.5;
+      bg = floodBackground(thr);
+      fgCount = 0;
+      for (let i = 0; i < n; i++) if (!bg[i]) fgCount++;
+      if (fgCount < n * 0.06) bg.fill(0);
+    }
+
+    // 3) Keep the main centre-weighted foreground blob(s)
+    const fg = new Uint8Array(n);
+    for (let i = 0; i < n; i++) fg[i] = bg[i] ? 0 : 1;
+    const label = new Int32Array(n);
+    const areas: number[] = [0];
+    const scores: number[] = [0];
+    let nextLabel = 1;
+    for (let s0 = 0; s0 < n; s0++) {
+      if (!fg[s0] || label[s0]) continue;
+      let head = 0;
+      let tail = 0;
+      label[s0] = nextLabel;
+      qx[tail++] = s0;
+      let area = 0;
+      let sx = 0;
+      let sy = 0;
+      while (head < tail) {
+        const idx = qx[head++];
+        const cx = idx % w;
+        const cy = (idx - cx) / w;
+        area++;
+        sx += cx;
+        sy += cy;
+        if (cx > 0 && fg[idx - 1] && !label[idx - 1]) {
+          label[idx - 1] = nextLabel;
+          qx[tail++] = idx - 1;
+        }
+        if (cx + 1 < w && fg[idx + 1] && !label[idx + 1]) {
+          label[idx + 1] = nextLabel;
+          qx[tail++] = idx + 1;
+        }
+        if (cy > 0 && fg[idx - w] && !label[idx - w]) {
+          label[idx - w] = nextLabel;
+          qx[tail++] = idx - w;
+        }
+        if (cy + 1 < h && fg[idx + w] && !label[idx + w]) {
+          label[idx + w] = nextLabel;
+          qx[tail++] = idx + w;
         }
       }
+      const cd = Math.hypot(sx / area / w - 0.5, sy / area / h - 0.5);
+      areas.push(area);
+      scores.push(area * Math.max(0.25, 1.35 - 0.85 * cd));
+      nextLabel++;
     }
-
-    for (let i = 0; i < w * h; i++) {
-      if (bgMask[i]) {
-        data[i * 4 + 3] = 0;
+    let bestLabel = 0;
+    for (let l = 1; l < nextLabel; l++) {
+      if (bestLabel === 0 || scores[l] > scores[bestLabel]) bestLabel = l;
+    }
+    const keepLabel = new Uint8Array(nextLabel);
+    for (let l = 1; l < nextLabel; l++) {
+      if (l === bestLabel || (areas[l] >= areas[bestLabel] * 0.25 && areas[l] > 24)) {
+        keepLabel[l] = 1;
       }
     }
-    ctx.putImageData(imageData, 0, 0);
-    return canvas.toDataURL("image/png");
+
+    // 4) One smoothing pass (3x3 box blur of the binary mask) -> soft alpha
+    const alphaSmall = document.createElement("canvas");
+    alphaSmall.width = w;
+    alphaSmall.height = h;
+    const actx = alphaSmall.getContext("2d");
+    if (!actx) throw new Error("Canvas unsupported");
+    const maskImg = actx.createImageData(w, h);
+    const bin = new Uint8Array(n);
+    for (let i = 0; i < n; i++) bin[i] = keepLabel[label[i]];
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        let sum = 0;
+        let cnt = 0;
+        for (let dy = -1; dy <= 1; dy++) {
+          const yy = y + dy;
+          if (yy < 0 || yy >= h) continue;
+          for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx;
+            if (xx < 0 || xx >= w) continue;
+            sum += bin[yy * w + xx];
+            cnt++;
+          }
+        }
+        const a = sum / cnt;
+        // Sharpen the blurred matte slightly so edges stay crisp but un-jagged
+        const soft = Math.max(0, Math.min(1, (a - 0.25) / 0.5));
+        const p = (y * w + x) * 4;
+        maskImg.data[p] = 0;
+        maskImg.data[p + 1] = 0;
+        maskImg.data[p + 2] = 0;
+        maskImg.data[p + 3] = Math.round(soft * 255);
+      }
+    }
+    actx.putImageData(maskImg, 0, 0);
+
+    octx.save();
+    octx.globalCompositeOperation = "destination-in";
+    octx.imageSmoothingEnabled = true;
+    octx.imageSmoothingQuality = "high";
+    octx.drawImage(alphaSmall, 0, 0, ow, oh);
+    octx.restore();
+
+    return canvasToCompactDataUrl(out, 0.92);
   } finally {
     URL.revokeObjectURL(objUrl);
   }
 }
 
+// Module-level guard so model pre-warm only runs once per page session.
+let cutoutModelPreloadStarted = false;
+
+/** Shared config: preload() and removeBackground() must use identical keys to reuse the cached ONNX session. */
+function aiModelConfig() {
+  return { model: "isnet_quint8" as const, proxyToWorker: false, rescale: true };
+}
+
+/**
+ * Silently warm the quantized IS-Net model (download + ONNX session) while the user picks/crops.
+ * Idempotent: only triggers once per page session.
+ */
+export function preloadCutoutModel(): void {
+  if (cutoutModelPreloadStarted || typeof window === "undefined") return;
+  cutoutModelPreloadStarted = true;
+  void import("@imgly/background-removal")
+    .then(({ preload }) => preload(aiModelConfig()))
+    .catch(() => {
+      // allow a later retry if the network was down
+      cutoutModelPreloadStarted = false;
+    });
+}
+
+/**
+ * Downscale once to <= maxDim as JPEG 0.9 (skips re-encoding when already small).
+ */
+async function prepareBlobForCutout(blob: Blob, maxDim = 540): Promise<Blob> {
+  return resizeImageBlob(blob, maxDim);
+}
+
 export async function extractRawCutout(
   blob: Blob,
   options: {
+    mode?: CutoutMode;
     removeBgApiKey?: string;
     onProgress?: (label: string, ratio: number) => void;
   }
 ): Promise<RawCutoutResult> {
-  const preparedBlob = await resizeImageBlob(blob, 1024);
+  const preparedBlob = await prepareBlobForCutout(blob, 540);
   const sourceCropUrl = await fileToDataUrl(preparedBlob);
+
+  // 0) Instant Kilat mode: no network, no model
+  if (options.mode === "fast") {
+    options.onProgress?.("Kilat: asingkan objek...", 0.5);
+    const rawCutoutUrl = await extractFastSubjectCutout(preparedBlob);
+    options.onProgress?.("Siap!", 1);
+    return { rawCutoutUrl, sourceCropUrl, engine: "fast_subject" };
+  }
 
   // 1) Optional remove.bg API when user provides key in Settings
   if (options.removeBgApiKey?.trim()) {
     try {
       options.onProgress?.("Tengah hantar ke remove.bg...", 0.35);
       const fd = new FormData();
-      fd.append("image_file", preparedBlob, "dish.png");
+      fd.append("image_file", preparedBlob, "dish.jpg");
       fd.append("api_key", options.removeBgApiKey.trim());
       const res = await fetch("/api/removebg", { method: "POST", body: fd });
       if (res.ok) {
@@ -255,55 +464,43 @@ export async function extractRawCutout(
     }
   }
 
-  // 2) Built-in free AI: @imgly/background-removal IS-Net FP16
+  // 2) Built-in free AI: @imgly/background-removal IS-Net quantized (small + fast)
   try {
-    options.onProgress?.("Muat turun model AI (isnet_fp16)...", 0.14);
+    options.onProgress?.("Muat model AI (isnet_quint8)...", 0.14);
     const { removeBackground } = await import("@imgly/background-removal");
-    const cutoutBlob = await removeBackground(preparedBlob, {
-      model: "isnet_fp16",
-      proxyToWorker: false,
-      output: { format: "image/png", quality: 1 },
-      progress: (_key: string, current: number, total: number) => {
-        if (total > 0) {
-          options.onProgress?.("Tengah potong makanan...", 0.18 + (current / total) * 0.66);
-        }
-      },
-    });
+    const progress = (_key: string, current: number, total: number) => {
+      if (total > 0) {
+        options.onProgress?.("Tengah potong makanan...", 0.18 + (current / total) * 0.66);
+      }
+    };
+    // NOTE: quint8 uses ConvInteger ops that WebGPU does not support, and a GPU attempt would also
+    // miss the preloaded CPU session (memoized per config), so we stay on the warm CPU/WASM session.
+    // GPU is only attempted if explicitly available AND the CPU path already failed below.
+    let cutoutBlob: Blob;
+    try {
+      cutoutBlob = await removeBackground(preparedBlob, { ...aiModelConfig(), progress });
+    } catch (cpuErr) {
+      if (!(navigator as Navigator & { gpu?: unknown }).gpu) throw cpuErr;
+      cutoutBlob = await removeBackground(preparedBlob, {
+        ...aiModelConfig(),
+        device: "gpu",
+        progress,
+      });
+    }
     return {
       rawCutoutUrl: await fileToDataUrl(cutoutBlob),
       sourceCropUrl,
-      engine: "isnet_fp16",
+      engine: "isnet_quint8",
     };
   } catch {
-    // 3) Retry with lighter quantized model (isnet_quint8) for low-RAM phones
-    try {
-      options.onProgress?.("Cuba model AI ringan (isnet_quint8)...", 0.25);
-      const { removeBackground } = await import("@imgly/background-removal");
-      const cutoutBlob = await removeBackground(preparedBlob, {
-        model: "isnet_quint8",
-        proxyToWorker: false,
-        output: { format: "image/png", quality: 1 },
-        progress: (_key: string, current: number, total: number) => {
-          if (total > 0) {
-            options.onProgress?.("Tengah asingkan objek...", 0.28 + (current / total) * 0.58);
-          }
-        },
-      });
-      return {
-        rawCutoutUrl: await fileToDataUrl(cutoutBlob),
-        sourceCropUrl,
-        engine: "isnet_quint8",
-      };
-    } catch {
-      // 4) Last resort if completely offline: real perimeter color flood-fill (NEVER rounded square!)
-      options.onProgress?.("Mod luar talian: buang latar ikut warna...", 0.72);
-      const fallbackUrl = await removeBackgroundColorFallback(preparedBlob);
-      return {
-        rawCutoutUrl: fallbackUrl,
-        sourceCropUrl,
-        engine: "color_fallback",
-      };
-    }
+    // 3) Offline / failed: instant perimeter-seeded subject cutout (NEVER a rounded square)
+    options.onProgress?.("Mod luar talian: asingkan objek ikut warna...", 0.72);
+    const fallbackUrl = await extractFastSubjectCutout(preparedBlob);
+    return {
+      rawCutoutUrl: fallbackUrl,
+      sourceCropUrl,
+      engine: "color_fallback",
+    };
   }
 }
 
@@ -313,8 +510,8 @@ export async function extractRawCutout(
  */
 export function rebuildStickerFromCanvas(
   cutoutCanvas: HTMLCanvasElement,
-  borderPx = 14,
-  canvasSize = 512
+  borderPx = 11,
+  canvasSize = 384
 ): string {
   const w = cutoutCanvas.width;
   const h = cutoutCanvas.height;
@@ -342,7 +539,7 @@ export function rebuildStickerFromCanvas(
   }
 
   if (!found) {
-    return cutoutCanvas.toDataURL("image/png");
+    return canvasToCompactDataUrl(cutoutCanvas);
   }
 
   const cropW = Math.max(1, maxX - minX + 1);
@@ -384,45 +581,34 @@ export function rebuildStickerFromCanvas(
   const ox = Math.round((canvasSize - drawW) / 2);
   const oy = Math.round((canvasSize - drawH) / 2) - 3;
 
-  // 32-direction radial stroke for ultra-smooth rounded die-cut sticker outline + warm shadow
-  const steps = 32;
+  // 16-direction radial stroke (with warm shadow), then 16 crisp solid white + 6 inner-ring passes
+  const ringAt = (radius: number, count: number) => {
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2;
+      ctx.drawImage(
+        silhouette,
+        ox + Math.cos(angle) * radius,
+        oy + Math.sin(angle) * radius
+      );
+    }
+  };
+
   ctx.save();
   ctx.shadowColor = "rgba(61, 64, 91, 0.24)";
-  ctx.shadowBlur = 14;
+  ctx.shadowBlur = Math.round(canvasSize * 0.027);
   ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = 6;
-  for (let i = 0; i < steps; i++) {
-    const angle = (i / steps) * Math.PI * 2;
-    ctx.drawImage(
-      silhouette,
-      ox + Math.cos(angle) * borderPx,
-      oy + Math.sin(angle) * borderPx
-    );
-  }
+  ctx.shadowOffsetY = Math.round(canvasSize * 0.012);
+  ringAt(borderPx, 16);
   ctx.restore();
 
   // Solid crisp white outline pass (removes any shadowed inner halo)
-  for (let i = 0; i < steps; i++) {
-    const angle = (i / steps) * Math.PI * 2;
-    ctx.drawImage(
-      silhouette,
-      ox + Math.cos(angle) * borderPx,
-      oy + Math.sin(angle) * borderPx
-    );
-  }
-  // Fill inner ring step too so thin protrusions never get gaps
-  for (let i = 0; i < 16; i++) {
-    const angle = (i / 16) * Math.PI * 2;
-    ctx.drawImage(
-      silhouette,
-      ox + Math.cos(angle) * (borderPx * 0.55),
-      oy + Math.sin(angle) * (borderPx * 0.55)
-    );
-  }
+  ringAt(borderPx, 16);
+  // Inner ring so thin protrusions never get gaps
+  ringAt(borderPx * 0.55, 6);
 
   // Sharp food cutout on top
   ctx.drawImage(subject, ox, oy);
-  return out.toDataURL("image/png");
+  return canvasToCompactDataUrl(out);
 }
 
 /**
@@ -442,7 +628,7 @@ export async function refineFoodCutout(
 ): Promise<RefinedStickerResult> {
   const isolate = options.isolateMainObject ?? true;
   const img = await loadImage(rawCutoutUrl);
-  const scale = Math.min(1, 640 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+  const scale = Math.min(1, 440 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
   const w = Math.max(1, Math.round((img.naturalWidth || 400) * scale));
   const h = Math.max(1, Math.round((img.naturalHeight || 400) * scale));
 
@@ -695,7 +881,7 @@ export async function refineFoodCutout(
     }
   }
 
-  let cleanedCutoutUrl = work.toDataURL("image/png");
+  let cleanedCutoutUrl = "";
   if (any) {
     const pad = 12;
     const tx = Math.max(0, minX - pad);
@@ -708,14 +894,15 @@ export async function refineFoodCutout(
     const tCtx = trimmed.getContext("2d");
     if (tCtx) {
       tCtx.drawImage(work, tx, ty, tw, th, 0, 0, tw, th);
-      cleanedCutoutUrl = trimmed.toDataURL("image/png");
+      cleanedCutoutUrl = canvasToCompactDataUrl(trimmed);
     }
   }
+  if (!cleanedCutoutUrl) cleanedCutoutUrl = canvasToCompactDataUrl(work);
 
   const stickerUrl = rebuildStickerFromCanvas(
     work,
-    options.borderPx ?? 14,
-    options.canvasSize ?? 512
+    options.borderPx ?? 11,
+    options.canvasSize ?? 384
   );
 
   return {

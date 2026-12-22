@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Eraser, Paintbrush, Undo2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { triggerFeedback } from "@/lib/haptics";
 import { rebuildStickerFromCanvas } from "@/lib/stickerEngine";
 
 interface TouchupCanvasModalProps {
@@ -154,7 +155,8 @@ export function TouchupCanvasModal({
     const canvas = canvasRef.current;
     if (!canvas) return;
     const newCleaned = canvas.toDataURL("image/png");
-    const newSticker = rebuildStickerFromCanvas(canvas, 14, 512);
+    const newSticker = rebuildStickerFromCanvas(canvas, 11, 384);
+    triggerFeedback("success");
     onApply(newSticker, newCleaned);
   };
 

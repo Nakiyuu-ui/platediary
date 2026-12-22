@@ -1,9 +1,16 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { ChevronDown, Download, KeyRound, LogIn, LogOut, RefreshCw, Trash2, Upload, X } from "lucide-react";
+import { ChevronDown, Download, KeyRound, LogIn, LogOut, RefreshCw, Trash2, Upload, Vibrate, Volume2, X } from "lucide-react";
 import { useDiary } from "@/context/DiaryContext";
+import {
+  getTactilePrefs,
+  setTactilePrefs,
+  subscribeTactilePrefs,
+  triggerFeedback,
+  type TactilePrefs,
+} from "@/lib/haptics";
 import type { Language } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +31,12 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   } = useDiary();
   const [showApiKey, setShowApiKey] = useState(Boolean(settings.removeBgApiKey));
   const [apiDraft, setApiDraft] = useState(settings.removeBgApiKey ?? "");
+  const [tactile, setTactile] = useState<TactilePrefs>({ soundEnabled: true, hapticsEnabled: true });
+
+  useEffect(() => {
+    setTactile(getTactilePrefs());
+    return subscribeTactilePrefs(setTactile);
+  }, []);
 
   const handleExport = async () => {
     const json = await exportBackup();
@@ -173,6 +186,62 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
               {tr("compact")}
             </button>
           </div>
+        </div>
+
+        {/* Sound & Haptics */}
+        <div className="rounded-2xl bg-[#FAF4E4] border border-[#E6D8B8] p-3.5 space-y-3">
+          <p className="flex items-center gap-1.5 text-[12px] font-extrabold text-[#3D405B]">
+            <Vibrate className="w-3.5 h-3.5 text-[#E07A5F]" />
+            {settings.language === "en" ? "Sound & Haptics" : "Bunyi & Getaran"}
+          </p>
+          {(
+            [
+              {
+                key: "soundEnabled" as const,
+                icon: Volume2,
+                label: settings.language === "en" ? "Tap Sound" : "Bunyi Ketikan",
+              },
+              {
+                key: "hapticsEnabled" as const,
+                icon: Vibrate,
+                label: settings.language === "en" ? "Haptic Vibration" : "Getaran Haptic",
+              },
+            ]
+          ).map((row) => {
+            const on = tactile[row.key];
+            const RowIcon = row.icon;
+            return (
+              <div key={row.key} className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2 text-[13px] font-bold text-[#3D405B]">
+                  <RowIcon className="w-4 h-4 text-[#81B29A]" />
+                  {row.label}
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={on}
+                  aria-label={row.label}
+                  data-haptic="none"
+                  onClick={() => {
+                    const next = !on;
+                    setTactilePrefs({ [row.key]: next });
+                    if (next) triggerFeedback("medium");
+                  }}
+                  className={cn(
+                    "relative w-[46px] h-[28px] rounded-full shrink-0 cursor-pointer transition-colors border border-[#E6D8B8]",
+                    on ? "bg-[#81B29A]" : "bg-[#E6D8B8]"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "absolute top-[2px] left-[2px] w-[22px] h-[22px] rounded-full bg-white shadow-[0_2px_4px_rgba(61,64,91,0.25)] transition-transform duration-200",
+                      on && "translate-x-[18px]"
+                    )}
+                  />
+                </button>
+              </div>
+            );
+          })}
         </div>
 
         {/* Optional remove.bg API Key (stays strictly in browser memory) */}

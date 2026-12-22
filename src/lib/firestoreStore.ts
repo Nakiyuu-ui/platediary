@@ -78,7 +78,8 @@ export async function seedUserDemoDataIfNeeded(uid: string): Promise<void> {
       const nowIso = new Date().toISOString();
 
       for (const c of SEED_COMPANIONS) {
-        const ref = doc(db, COLS.companions, docIdForOwner(uid, c.id));
+        const docId = docIdForOwner(uid, c.id);
+        const ref = doc(db, COLS.companions, docId);
         batch.set(
           ref,
           stripUndefined({
@@ -87,10 +88,12 @@ export async function seedUserDemoDataIfNeeded(uid: string): Promise<void> {
             createdAt: nowIso,
           })
         );
+        companionCreatedAtCache.set(docId, nowIso);
       }
 
       for (const p of SEED_PLACES) {
-        const ref = doc(db, COLS.places, docIdForOwner(uid, p.id));
+        const docId = docIdForOwner(uid, p.id);
+        const ref = doc(db, COLS.places, docId);
         batch.set(
           ref,
           stripUndefined({
@@ -99,6 +102,7 @@ export async function seedUserDemoDataIfNeeded(uid: string): Promise<void> {
             createdAt: nowIso,
           })
         );
+        placeCreatedAtCache.set(docId, nowIso);
       }
 
       for (const col of SEED_COLLECTIONS) {
