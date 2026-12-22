@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import L from "leaflet";
-import { ChevronRight, MapPin, Star, X } from "lucide-react";
+import { ChevronRight, Loader2, LocateFixed, MapPin, Star, X } from "lucide-react";
 import { useDiary } from "@/context/DiaryContext";
 import type { PlaceStamp, SaveCategory } from "@/lib/types";
+import { getCurrentGpsPosition, type GeoCoords } from "@/lib/geo";
 import { cn } from "@/lib/utils";
 import { PlaceBadge } from "@/components/ui/PlaceBadge";
 import { StickerImg } from "@/components/ui/StickerImg";
@@ -18,13 +19,16 @@ interface MapViewInnerProps {
 }
 
 export function MapViewInner({ embedded = false, heightClass }: MapViewInnerProps) {
-  const { places, moments, tr } = useDiary();
+  const { places, moments, lang, tr, showToast } = useDiary();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<L.LayerGroup | null>(null);
+  const userLayerRef = useRef<L.LayerGroup | null>(null);
 
   const [filter, setFilter] = useState<MapFilter>("all");
   const [selectedPlace, setSelectedPlace] = useState<PlaceStamp | null>(null);
+  const [userCoords, setUserCoords] = useState<GeoCoords | null>(null);
+  const [gpsLoading, setGpsLoading] = useState(false);
 
   const placeStats = useMemo(() => {
     const map = new Map<string, { visits: number; saves: number; coverImg?: string; avgRating: number; categories: Set<SaveCategory> }>();
@@ -81,6 +85,7 @@ export function MapViewInner({ embedded = false, heightClass }: MapViewInnerProp
     }).addTo(map);
 
     markersRef.current = L.layerGroup().addTo(map);
+    userLayerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
     const resizeTimer = window.setTimeout(() => {
@@ -92,6 +97,7 @@ export function MapViewInner({ embedded = false, heightClass }: MapViewInnerProp
       map.remove();
       mapRef.current = null;
       markersRef.current = null;
+      userLayerRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [embedded]);
@@ -133,10 +139,49 @@ export function MapViewInner({ embedded = false, heightClass }: MapViewInnerProp
       marker.addTo(layer);
     }
 
-    if (bounds.length > 1) {
+    if (bounds.length > 1 && !userCoords) {
       map.fitBounds(L.latLngBounds(bounds), { padding: [36, 36], maxZoom: 15 });
     }
-  }, [filteredPlaces, placeStats, embedded]);
+  }, [filteredPlaces, placeStats, embedded, userCoords]);
+
+  useEffect(() => {
+    const layer = userLayerRef.current;
+    if (!layer) return;
+    layer.clearLayers();
+    if (!userCoords) return;
+
+    const icon = L.divIcon({
+      className: "pd-map-pin-wrapper",
+      html: `<div style="position:relative;width:28px;height:28px;display:flex;align-items:center;justify-content:center;">
+        <div style="position:absolute;inset:0;border-radius:9999px;background:rgba(59,130,246,0.22);border:1.5px solid rgba(59,130,246,0.45);"></div>
+        <div style="width:13px;height:13px;border-radius:9999px;background:#2563EB;border:2.5px solid #FFFFFF;box-shadow:0 2px 6px rgba(37,99,235,0.55);"></div>
+      </div>`,
+      iconSize: [28, 28],
+      iconAnchor: [14, 14],
+    });
+    L.marker([userCoords.lat, userCoords.lng], { icon, interactive: false }).addTo(layer);
+  }, [userCoords]);
+
+  const handleLocateMe = async () => {
+    if (gpsLoading) return;
+    setGpsLoading(true);
+    try {
+      const coords = await getCurrentGpsPosition();
+      setUserCoords(coords);
+      mapRef.current?.setView([coords.lat, coords.lng], 15, { animate: true });
+      showToast(lang === "en" ? "GPS location synced!" : "Lokasi GPS dah disync!");
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : lang === "en"
+            ? "Could not access GPS."
+            : "Tak dapat kesan lokasi GPS.";
+      showToast(msg);
+    } finally {
+      setGpsLoading(false);
+    }
+  };
 
   const filterPills: Array<{ id: MapFilter; label: string }> = [
     { id: "all", label: tr("all") },
@@ -185,6 +230,30 @@ export function MapViewInner({ embedded = false, heightClass }: MapViewInnerProp
               );
             })}
           </div>
+        )}
+
+        {!embedded && (
+          <button
+            type="button"
+            id="btn-map-locate-gps"
+            data-haptic="light"
+            onClick={handleLocateMe}
+            aria-label={lang === "en" ? "Sync my GPS location" : "Sync lokasi GPS saya"}
+            className={cn(
+              "absolute right-3 z-[400] h-10 px-3 rounded-full shadow-lg border border-white/90 inline-flex items-center gap-1.5 text-[11.5px] font-extrabold cursor-pointer transition-all",
+              selectedPlace ? "bottom-[178px]" : "bottom-3.5",
+              userCoords
+                ? "bg-[#2563EB] text-white"
+                : "bg-[#FFFDF7]/95 backdrop-blur-sm text-[#3D405B] hover:bg-[#FDECE6]"
+            )}
+          >
+            {gpsLoading ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <LocateFixed className="w-4 h-4" />
+            )}
+            <span>{userCoords ? (lang === "en" ? "GPS On" : "GPS Aktif") : (lang === "en" ? "My GPS" : "Lokasi Saya")}</span>
+          </button>
         )}
 
         {!embedded && selectedPlace && (

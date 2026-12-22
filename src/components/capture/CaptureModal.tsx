@@ -11,6 +11,8 @@ import {
   Focus,
   ImagePlus,
   Layers,
+  Loader2,
+  LocateFixed,
   MapPin,
   Paintbrush,
   Plus,
@@ -22,6 +24,13 @@ import {
 } from "lucide-react";
 import { useDiary } from "@/context/DiaryContext";
 import type { CapturePreset, PlaceStamp, SaveCategory } from "@/lib/types";
+import {
+  distanceKm,
+  formatDistance,
+  getCurrentGpsPosition,
+  reverseGeocode,
+  type GeoCoords,
+} from "@/lib/geo";
 import {
   DISH_CALORIE_PRESETS,
   estimateCaloriesForDish,
@@ -128,6 +137,8 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
   const [placeQuery, setPlaceQuery] = useState(defaultPlace?.name ?? "");
   const [selectedPlace, setSelectedPlace] = useState<PlaceStamp | null>(defaultPlace ?? null);
   const [newPlaceAddr, setNewPlaceAddr] = useState("Seri Manjung, Perak");
+  const [detectedCoords, setDetectedCoords] = useState<GeoCoords | null>(null);
+  const [gpsLoading, setGpsLoading] = useState(false);
   const [nominatimResults, setNominatimResults] = useState<
     Array<{ name: string; address: string; lat: number; lng: number }>
   >([]);
@@ -161,11 +172,20 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
 
   const matchingPlaces = useMemo(() => {
     const q = placeQuery.trim().toLowerCase();
-    if (!q) return places.slice(0, 4);
-    return places.filter(
-      (p) => p.name.toLowerCase().includes(q) || p.address.toLowerCase().includes(q)
-    );
-  }, [places, placeQuery]);
+    const list = !q
+      ? [...places]
+      : places.filter(
+          (p) => p.name.toLowerCase().includes(q) || p.address.toLowerCase().includes(q)
+        );
+    if (detectedCoords) {
+      list.sort(
+        (a, b) =>
+          distanceKm(detectedCoords, { lat: a.lat, lng: a.lng }) -
+          distanceKm(detectedCoords, { lat: b.lat, lng: b.lng })
+      );
+    }
+    return q ? list : list.slice(0, 4);
+  }, [places, placeQuery, detectedCoords]);
 
   const setPhotoUrl = (url: string | null, isObjectUrl: boolean) => {
     if (objectUrlRef.current && objectUrlRef.current !== url) {
@@ -413,6 +433,35 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
     }
   };
 
+  const handleUseGpsLocation = async () => {
+    if (gpsLoading) return;
+    setGpsLoading(true);
+    try {
+      const coords = await getCurrentGpsPosition();
+      setDetectedCoords(coords);
+      setSelectedPlace(null);
+      const rev = await reverseGeocode(coords.lat, coords.lng);
+      if (rev) {
+        setNewPlaceAddr(rev.address);
+        if (!placeQuery.trim()) {
+          setPlaceQuery(rev.name);
+        }
+        setNominatimResults([
+          { name: rev.name, address: rev.address, lat: coords.lat, lng: coords.lng },
+        ]);
+      }
+      showToast(L("Lokasi GPS dah dikesan!", "Lokasi GPS berjaya dikesan!", "GPS location synced!"));
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : L("Tak dapat kesan lokasi GPS.", "Gagal mengesan lokasi GPS.", "Could not detect GPS.");
+      showToast(msg);
+    } finally {
+      setGpsLoading(false);
+    }
+  };
+
   const handleQuickAddCompanion = async () => {
     const nm = quickCompName.trim();
     if (!nm) return;
@@ -445,8 +494,8 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
         id: uid("p"),
         name: nm,
         address: newPlaceAddr.trim() || "Seri Manjung, Perak",
-        lat: 4.199 + (Math.random() - 0.5) * 0.012,
-        lng: 100.664 + (Math.random() - 0.5) * 0.012,
+        lat: detectedCoords?.lat ?? 4.199 + (Math.random() - 0.5) * 0.012,
+        lng: detectedCoords?.lng ?? 100.664 + (Math.random() - 0.5) * 0.012,
         initials: makeInitials(nm),
         color: BADGE_COLORS[places.length % BADGE_COLORS.length],
         countryCode: "MY",
@@ -1025,10 +1074,36 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
 
             {/* Place */}
             <div className="pd-card-sm p-3.5 space-y-2">
-              <label className="text-[11px] font-extrabold text-[#A8452D] uppercase tracking-wider flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5" />
-                {tr("placeLabel")}
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-[11px] font-extrabold text-[#A8452D] uppercase tracking-wider flex items-center gap-1">
+                  <MapPin className="w-3.5 h-3.5" />
+                  {tr("placeLabel")}
+                </label>
+                <button
+                  type="button"
+                  id="btn-capture-gps"
+                  data-haptic="light"
+                  onClick={handleUseGpsLocation}
+                  disabled={gpsLoading}
+                  className={cn(
+                    "px-2.5 py-1 rounded-full text-[10.5px] font-extrabold inline-flex items-center gap-1 cursor-pointer transition-colors",
+                    detectedCoords
+                      ? "bg-[#2563EB] text-white"
+                      : "bg-[#E8F3ED] text-[#3F735B] hover:bg-[#D5EADF]"
+                  )}
+                >
+                  {gpsLoading ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : (
+                    <LocateFixed className="w-3 h-3" />
+                  )}
+                  <span>
+                    {detectedCoords
+                      ? L("GPS Aktif", "GPS Aktif", "GPS Synced")
+                      : L("Lokasi Saya", "Lokasi Saya", "Use GPS")}
+                  </span>
+                </button>
+              </div>
               <div className="flex gap-2">
                 <input
                   type="text"
@@ -1047,32 +1122,38 @@ export function CaptureModal({ preset, onClose }: CaptureModalProps) {
                 <button
                   type="button"
                   onClick={handleNominatimSearch}
-                  className="px-3 rounded-xl bg-[#FDECE6] text-[#E07A5F] text-[11px] font-bold cursor-pointer"
+                  className="px-3 rounded-xl bg-[#FDECE6] text-[#A8452D] text-[11px] font-bold cursor-pointer"
                 >
                   {L("Cari", "Cari", "Find")}
                 </button>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {matchingPlaces.slice(0, 4).map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    data-haptic="light"
-                    onClick={() => {
-                      setSelectedPlace(p);
-                      setPlaceQuery(p.name);
-                      setNominatimResults([]);
-                    }}
-                    className={cn(
-                      "px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer",
-                      selectedPlace?.id === p.id
-                        ? "bg-[#E07A5F] text-white"
-                        : "bg-[#F7EFD9] text-[#3D405B]"
-                    )}
-                  >
-                    {p.name}
-                  </button>
-                ))}
+                {matchingPlaces.slice(0, 4).map((p) => {
+                  const dist = detectedCoords
+                    ? formatDistance(distanceKm(detectedCoords, { lat: p.lat, lng: p.lng }))
+                    : null;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      data-haptic="light"
+                      onClick={() => {
+                        setSelectedPlace(p);
+                        setPlaceQuery(p.name);
+                        setNominatimResults([]);
+                      }}
+                      className={cn(
+                        "px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer inline-flex items-center gap-1",
+                        selectedPlace?.id === p.id
+                          ? "bg-[#B85037] text-white"
+                          : "bg-[#F7EFD9] text-[#3D405B]"
+                      )}
+                    >
+                      <span>{p.name}</span>
+                      {dist && <span className="opacity-75 text-[9.5px] font-semibold">· {dist}</span>}
+                    </button>
+                  );
+                })}
                 {nominatimResults.map((nr, idx) => (
                   <button
                     key={idx}
